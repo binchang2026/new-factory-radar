@@ -56,6 +56,9 @@ def parse(t):
         out.append({'n': re.sub(r'\s+', '', r[N]), 'c': c, 't': town(c, a), 'd': f'{int(d[:3]) + 1911}-{d[3:5]}-{d[5:]}', 's': int(r[K].strip().upper().startswith('S')), 'i': list(dict.fromkeys(x for x, _ in parts(r[I], 2) if x in IND)), 'p': list(dict.fromkeys(y.strip() for _, y in parts(r[P], 3)))})
     return out, len(rows) - 1
 
+import hashlib
+VER = hashlib.sha1(open('src/style.css', 'rb').read() + open('src/app.js', 'rb').read()).hexdigest()[:8]
+
 def main():
     raw, fdate = load(); rows, total = parse(raw)
     if len(sys.argv) == 1 and total < 80000: raise SystemExit(f'筆數不對：{total}')
@@ -81,21 +84,24 @@ def main():
     open(f'{OUT}/sitemap.xml', 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{SITE}{u}</loc><lastmod>{fdate}</lastmod></url>' for u in urls) + '</urlset>\n')
     open(f'{OUT}/llms.txt', 'w', encoding='utf-8').write(f'# 新工廠雷達\n\n> {ctx["ym"]}全台新登記工廠 {len(new)} 家，另有原有工廠補登記 {len(now) - len(new)} 家。依縣市與行業列出名單，每月更新。資料來源：經濟部產業發展署登記工廠名錄，檔案日期 {fdate}。\n\n' + '\n'.join(f'- [{(CTY[k][1] if a == "c" else IND[k][1])}新工廠名單]({SITE}{slug(a, k)})' for a, k in order) + '\n')
     meta = {'month': M, 'new': len(new), 'resubmitted': len(now) - len(new), 'file_date': fdate, 'total': total, 'by_county': {CTY[c][2]: n for c, n in cc.most_common()}, 'by_industry': {i: n for i, n in ic.most_common()}}
+    open(f'{OUT}/{KEY}.txt', 'w').write(KEY)
     json.dump(meta, open('latest.json', 'w'), ensure_ascii=False, indent=1); shutil.copy('latest.json', OUT); print(meta)
 
+VC = "<script>(function(){try{var S='newfactory',q=location.search;if(/[?&]nt=1/.test(q))localStorage.setItem('vc-nt','1');if(localStorage.getItem('vc-nt'))return;var d=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}),k='vc-'+S+'-'+d;if(localStorage.getItem(k))return;localStorage.setItem(k,'1');fetch('https://script.google.com/macros/s/AKfycbwaaGDeiywcLvpfQLHhl3dVi9zabM7cCq-796dW2G9WqoSPL6oQMo26179zSe8xPeps/exec',{method:'POST',mode:'no-cors',keepalive:true,body:JSON.stringify({s:S})}).catch(function(){})}catch(e){}})()</script>"
+KEY = '4d90ab3c71e84f52b6087e21c9f3da58'
 def head(title, desc, path, ld):
     return f'''<!DOCTYPE html>
 <html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{E(title)}</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{SITE}{path}">
 <meta property="og:type" content="website"><meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{SITE}{path}"><meta property="og:image" content="{SITE}og.png"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FFC629"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@400;700;900&display=swap"><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@400;700;900&display=swap"><link rel="stylesheet" href="style.css?v={VER}">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace('</', '<\\/')}</script><script>document.documentElement.classList.add('js')</script></head>'''
 def info(x):
     return f'''<dialog id="info"><h2>這份名單怎麼來的</h2><dl><dt>來源</dt><dd>經濟部產業發展署「登記工廠名錄」，檔案日期 {x['fdate']}。依<a href="https://data.gov.tw/license" rel="noopener">政府資料開放授權條款第 1 版</a>使用，這裡只做整理。</dd>
 <dt><i class="sq"></i>新登記</dt><dd>當月第一次拿到工廠登記的工廠。可能是新蓋，也可能是搬遷、擴廠後的新廠。</dd><dt><i class="ci"></i>補登記</dt><dd>特定工廠登記。工廠原本就在運作，改善環保、消防後來補登記。</dd>
-<dt>沒列到的</dt><dd>官方名錄只有目前生產中的工廠，所以越早的月份會少算一些。</dd><dt>要更正</dt><dd>名單照官方資料，請向工廠所在地縣市政府更正，下次更新就會跟著改。</dd></dl><button type="button" class="x" data-close>知道了</button></dialog>'''
-def foot(x): return f'<p class="ft">資料：經濟部產業發展署，{x["fdate"]}<button type="button" data-info>資料說明</button><span>Bin Chang</span></p>'
+<dt>沒列到的</dt><dd>官方名錄只有目前生產中的工廠，所以越早的月份會少算一些。</dd><dt>要更正</dt><dd>名單照官方資料，請向工廠所在地縣市政府更正，下次更新就會跟著改。</dd><dt>也做了</dt><dd><a href="https://binchang2026.github.io/export-per-kilo/">出口一公斤</a>、<a href="https://binchang2026.github.io/factory-abacus/">工廠算盤</a></dd></dl><button type="button" class="x" data-close>知道了</button></dialog>'''
+def foot(x): return f'<p class="ft">資料：經濟部產業發展署，{x["fdate"]}<button type="button" data-info>資料說明</button><a href="https://opsprooflab.github.io/author.html" rel="author noopener">Bin Chang</a></p>'
 
 def building(n, big):
     """一座工廠：家數越多，越高、越寬、屋頂越多"""
@@ -116,7 +122,7 @@ def home(x):
 <nav class="ich" aria-label="依行業看"><p>依行業看</p><div>{chips}</div></nav>
 <main class="map"><div class="mp" role="group" aria-label="點縣市看名單">{lots}</div><p class="tip">點一個縣市</p></main>
 <section class="pn" id="pn" aria-live="polite"></section><footer>{foot(x)}</footer>{info(x)}
-<script id="d" type="application/json">{json.dumps({'m': x['m'], 'best': CTY[best][2], 'c': data}, ensure_ascii=False).replace('</', '<\\/')}</script><script src="app.js"></script></body></html>'''
+<script id="d" type="application/json">{json.dumps({'m': x['m'], 'best': CTY[best][2], 'c': data}, ensure_ascii=False).replace('</', '<\\/')}</script><script src="app.js?v={VER}"></script>{VC}</body></html>'''
 
 def page(x, a, k, prev, nxt):
     name, slug = (CTY[k][1], CTY[k][2]) if a == 'c' else (IND[k][1].split('（')[0], IND[k][2]); full = name if a == 'c' else IND[k][1]
@@ -139,5 +145,5 @@ def page(x, a, k, prev, nxt):
 <section class="z3"><h2>{'哪種工廠' if a == 'c' else '在哪個縣市'}</h2><ul class="fl"><li><button type="button" data-f="" class="on"><span>全部</span><b></b><i></i></button></li>{side}</ul><div class="pg"></div></section>
 <section class="z4" id="box"><div class="bar"><div class="ty"><button type="button" data-s="0"><i class="sq"></i>新登記<b></b></button><button type="button" data-s="1"><i class="ci"></i>補登記<b></b></button></div><div class="pg"></div><span data-b="FS"></span></div><h2 class="sr">{name}新工廠名單</h2>{f'<p class="ex">{x["m"]} 月家數少，連同前幾個月一起列。</p>' if ext else ''}<ol class="rows">{li}</ol><p class="no" hidden>這個條件沒有工廠。</p></section>
 <section class="z5"><div class="dt"></div><div class="tr" data-t='{json.dumps(tr)}' data-m='{json.dumps(x["months"])}'><h2>近 12 個月</h2><div class="bs"></div></div></section>
-<footer class="z6"><a data-b="PV" href="{prev}">上一頁</a><span data-b="CP"></span><a data-b="NX" href="{nxt}">下一頁</a>{foot(x)}</footer>{info(x)}<p class="toast" role="status"></p><script src="app.js"></script></body></html>'''
+<footer class="z6"><a data-b="PV" href="{prev}">上一頁</a><span data-b="CP"></span><a data-b="NX" href="{nxt}">下一頁</a>{foot(x)}</footer>{info(x)}<p class="toast" role="status"></p><script src="app.js?v={VER}"></script>{VC}</body></html>'''
 if __name__ == '__main__': main()
