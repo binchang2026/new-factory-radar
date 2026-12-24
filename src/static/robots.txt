@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://binchang2026.github.io/new-factory-radar/sitemap.xml
