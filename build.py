@@ -53,7 +53,7 @@ def parse(t):
         if len(r) < len(h): continue
         d = r[D].strip(); a = (r[T] or r[A]).strip(); a = a if a[:3] in CTY else re.sub('^.*?科學園區', '', r[A].strip()); c = a[:3]
         if not re.fullmatch(r'\d{7}', d) or c not in CTY: continue
-        out.append({'n': re.sub(r'\s+', '', r[N]), 'c': c, 't': town(c, a), 'd': f'{int(d[:3]) + 1911}-{d[3:5]}-{d[5:]}', 's': int(r[K].strip().upper().startswith('S')), 'i': [x for x, _ in parts(r[I], 2) if x in IND], 'p': [y for _, y in parts(r[P], 3)]})
+        out.append({'n': re.sub(r'\s+', '', r[N]), 'c': c, 't': town(c, a), 'd': f'{int(d[:3]) + 1911}-{d[3:5]}-{d[5:]}', 's': int(r[K].strip().upper().startswith('S')), 'i': list(dict.fromkeys(x for x, _ in parts(r[I], 2) if x in IND)), 'p': list(dict.fromkeys(y.strip() for _, y in parts(r[P], 3)))})
     return out, len(rows) - 1
 
 def main():
@@ -71,6 +71,7 @@ def main():
     shutil.rmtree(OUT, ignore_errors=True); shutil.copytree('src/static', OUT); shutil.copy('src/style.css', OUT); shutil.copy('src/app.js', OUT)
     ctx = dict(M=M, ym=f'{y} 年 {m} 月', m=m, fdate=fdate, months=months, now=now, new=new, year=year)
     cc = Counter(r['c'] for r in new); ic = Counter(i for r in new for i in r['i']); ctx.update(cc=cc, ic=ic)
+    assert sum(cc.values()) == len(new) and all(n == sum(i in r['i'] for r in new) for i, n in ic.items()), '加總對不起來'
     ctx['inds'] = sorted({i for r in year for i in r['i']}, key=lambda i: list(IND).index(i))
     urls = ['']; order = [('c', c) for g in GROUPS for c in g[2]] + [('i', i) for i in ctx['inds']]
     slug = lambda a, k: (CTY[k][2] if a == 'c' else IND[k][2]) + '.html'
