@@ -97,3 +97,8 @@ dialog{padding:14px 18px}dialog h2{font-size:17px;margin-bottom:5px}dialog dl{fo
 @media (max-width:899px) and (orientation:portrait){dialog{padding:18px}dialog dl{grid-template-columns:5.2em 1fr;font-size:13.5px;gap:7px 8px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (max-width:800px) and (max-height:500px) and (orientation:landscape){.z6 .ft a[rel~=author]{display:none}}
+@media (max-height:500px) and (orientation:landscape){.lst .rg{display:none}}
+
+@media (max-height:500px) and (orientation:landscape){.z6{min-width:0}.z6 .ft{flex:1 1 0;min-width:0;justify-content:flex-end;overflow:hidden}.z6 .ft>*{min-width:0;overflow:hidden;text-overflow:ellipsis}.z6 .ft .tk{flex:none;order:9;overflow:visible}}@media (max-width:960px) and (max-height:500px) and (orientation:landscape){.z6 .ft a[rel~=author],.z6 .ft i{display:none}.z6 .ft{font-size:0}.z6 .ft button,.z6 .ft a{font-size:12px}}
+@media (max-width:700px) and (max-height:500px) and (orientation:landscape){.z6 [data-f=PV] span,.z6 [data-f=NX] span{display:none}}
+@media (min-width:900px) and (max-height:730px){.home .num{font-size:min(11vw,20vh);line-height:.95}.home .ich p{display:none}.home .ich a{min-height:27px;padding:2px 8px;font-size:13px}.home .ich div{gap:4px}}
