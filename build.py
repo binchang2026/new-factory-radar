@@ -88,7 +88,7 @@ def main():
     cc = Counter(r['c'] for r in new); ic = Counter(i for r in new for i in r['i']); ctx.update(cc=cc, ic=ic)
     assert sum(cc.values()) == len(new) and all(n == sum(i in r['i'] for r in new) for i, n in ic.items()), '加總對不起來'
     ctx['inds'] = sorted({i for r in year for i in r['i']}, key=lambda i: list(IND).index(i))
-    urls = ['']; order = [('c', c) for g in GROUPS for c in g[2]] + [('i', i) for i in ctx['inds']]
+    exporters_load(); urls = ['']; order = [('c', c) for g in GROUPS for c in g[2]] + [('i', i) for i in ctx['inds']]
     slug = lambda a, k: (CTY[k][2] if a == 'c' else IND[k][2]) + '.html'
     open(f'{OUT}/index.html', 'w', encoding='utf-8').write(home(ctx))
     for n, (a, k) in enumerate(order):
@@ -106,8 +106,9 @@ def main():
     except Exception as e: shutil.rmtree(f'{OUT}/api', ignore_errors=True); print('api 沒產生', repr(e)[:300])
     open(f'{OUT}/feed.xml', 'w', encoding='utf-8').write(feed(months, year, fdate))
     open(f'{OUT}/factory-count.html', 'w', encoding='utf-8').write(count(ctx)); urls.insert(3, 'factory-count.html')
+    if XD: open(f'{OUT}/{XP}', 'w', encoding='utf-8').write(exporters(ctx, slug(*order[0]))); urls.insert(4, XP); print('新出口商', XD['m'], len(XD['rows']))
     open(f'{OUT}/sitemap.xml', 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{SITE}{u}</loc><lastmod>{lm(fdate)}</lastmod></url>' for u in urls) + '</urlset>\n')
-    open(f'{OUT}/llms.txt', 'w', encoding='utf-8').write(f'# 新工廠雷達\n\n> {ctx["ym"]}全台新登記工廠 {len(new)} 家，另有原有工廠補登記 {len(now) - len(new)} 家。依縣市與行業列出名單，每月更新。資料來源：經濟部產業發展署登記工廠名錄，檔案日期 {fdate}。\n\n## For agents and scripts\n- [Factories registered in the last 12 months, by month: free JSON, no key. Start here]({SITE}api/v1/index.json)\n- [OpenAPI 3.1 description]({SITE}api/v1/openapi.json)\n- [Look up a Taiwan company by tax ID: JSON](https://binchang2026.github.io/taiwan-factory-check/api/v1/index.json)\n\n## Pages\n- [工廠登記要不要辦：坪數與馬力試算、機器配置圖線上畫]({SITE}factory-registration.html)\n' + (f'- [特定工廠年費減免與期限：各縣市營運管理金、納管輔導金]({SITE}special-factory.html)\n' if SPEC else '') + f'- [台灣有幾家工廠：各縣市 × 各行業，可下載]({SITE}factory-count.html)\n' + '\n'.join(f'- [{(CTY[k][1] if a == "c" else IND[k][1])}新工廠名單]({SITE}{slug(a, k)})' for a, k in order) + '\n')
+    open(f'{OUT}/llms.txt', 'w', encoding='utf-8').write(f'# 新工廠雷達\n\n> {ctx["ym"]}全台新登記工廠 {len(new)} 家，另有原有工廠補登記 {len(now) - len(new)} 家。依縣市與行業列出名單，每月更新。資料來源：經濟部產業發展署登記工廠名錄，檔案日期 {fdate}。\n\n## For agents and scripts\n- [Factories registered in the last 12 months, by month: free JSON, no key. Start here]({SITE}api/v1/index.json)\n- [OpenAPI 3.1 description]({SITE}api/v1/openapi.json)\n- [Look up a Taiwan company by tax ID: JSON](https://binchang2026.github.io/taiwan-factory-check/api/v1/index.json)\n\n## Pages\n- [工廠登記要不要辦：坪數與馬力試算、機器配置圖線上畫]({SITE}factory-registration.html)\n' + (f'- [特定工廠年費減免與期限：各縣市營運管理金、納管輔導金]({SITE}special-factory.html)\n' if SPEC else '') + f'- [台灣有幾家工廠：各縣市 × 各行業，可下載]({SITE}factory-count.html)\n' + (f'- [新登記進出口廠商名單，{XD["m"]}，依縣市]({SITE}{XP})\n' if XD else '') + '\n'.join(f'- [{(CTY[k][1] if a == "c" else IND[k][1])}新工廠名單]({SITE}{slug(a, k)})' for a, k in order) + '\n')
     meta = {'month': M, 'new': len(new), 'resubmitted': len(now) - len(new), 'file_date': fdate, 'total': total, 'by_county': {CTY[c][2]: n for c, n in cc.most_common()}, 'by_industry': {i: n for i, n in ic.most_common()}}
     open(f'{OUT}/{KEY}.txt', 'w').write(KEY)
     json.dump(meta, open('latest.json', 'w'), ensure_ascii=False, indent=1); shutil.copy('latest.json', OUT); print(meta)
@@ -149,7 +150,7 @@ def home(x):
     chips = ''.join(f'<a href="{IND[i][2]}.html">{IND[i][0]}<b>{x["ic"][i]}</b></a>' for i in sorted(x['inds'], key=lambda i: -x['ic'][i]))
     title = f'新工廠雷達｜{x["ym"]}全台新登記工廠 {n} 家，依縣市與行業查名單'; desc = f'{x["ym"]}全台有 {n} 家工廠新登記，最多的是{"、".join(f"{CTY[c][1]} {v} 家" for c, v in cc.most_common(3))}。點縣市或行業看工廠名稱、地區、產品，免費複製到 Excel。'
     ld = {'@context': 'https://schema.org', '@graph': [{'@type': 'WebSite', 'name': '新工廠雷達', 'url': SITE, 'inLanguage': 'zh-Hant-TW'}, {'@type': 'Dataset', 'name': f'{x["ym"]}全台新登記工廠名單', 'description': desc, 'url': SITE, 'license': 'https://data.gov.tw/license', 'isBasedOn': 'https://data.gov.tw/dataset/6569', 'temporalCoverage': x['M'], 'spatialCoverage': '臺灣', 'dateModified': x['fdate'], 'creator': {'@type': 'Person', 'name': 'Bin Chang'}, 'distribution': [{'@type': 'DataDownload', 'encodingFormat': 'text/csv', 'contentUrl': f'{SITE}data/new-factories-by-{q}.csv'} for q in ('county', 'industry')]}]}
-    return head(title, desc, '', ld) + f'''<body class="home"><header class="hd"><p class="bd">新工廠雷達</p><h1><span>{x['ym']}，全台多了</span><b class="num" data-n="{n}">{n}</b><span>家新登記工廠</span></h1><p class="ld">賣設備、跑物流、蓋廠房，先看新工廠開在哪。<br><a href="factory-registration.html"><b>自己要開工廠？先看要不要辦登記 →</b></a>{SPEC and "<br>" or ""}{SL("<b>特定工廠年費，今年免繳嗎？ →</b>")}<br><a href="factory-count.html"><b>全台有幾家工廠？各縣市、各行業 →</b></a></p></header>
+    return head(title, desc, '', ld) + f'''<body class="home"><header class="hd"><p class="bd">新工廠雷達</p><h1><span>{x['ym']}，全台多了</span><b class="num" data-n="{n}">{n}</b><span>家新登記工廠</span></h1><p class="ld">賣設備、跑物流、蓋廠房，先看新工廠開在哪。<br><a href="factory-registration.html"><b>自己要開工廠？先看要不要辦登記 →</b></a>{SPEC and "<br>" or ""}{SL("<b>特定工廠年費，今年免繳嗎？ →</b>")}<br><a href="factory-count.html"><b>全台有幾家工廠？各縣市、各行業 →</b></a>{XD and f'<br class="xl"><a class="xl" href="{XP}"><b>報關、貨代看這裡：新進出口商 {len(XD["rows"]):,} 家 →</b></a>' or ""}</p></header>
 <nav class="ich" aria-label="依行業看"><p>依行業看</p><div>{chips}</div></nav>
 <main class="map"><div class="mp" role="group" aria-label="點縣市看名單">{lots}</div><p class="tip">點一個縣市</p></main>
 <section class="pn" id="pn" aria-live="polite"></section><footer>{foot(x)}</footer>{info(x)}
@@ -177,6 +178,41 @@ def page(x, a, k, prev, nxt):
 <section class="z4" id="box"><div class="bar"><div class="ty"><button type="button" data-s="0"><i class="sq"></i>新登記<b></b></button><button type="button" data-s="1"><i class="ci"></i>補登記<b></b></button></div><div class="pg"></div><span data-b="FS"></span></div><h2 class="sr">{name}新工廠名單</h2>{f'<p class="ex">{x["m"]} 月家數少，連同前幾個月一起列。</p>' if ext else ''}<ol class="rows">{li}</ol><p class="no" hidden>這個條件沒有工廠。</p></section>
 <section class="z5"><div class="dt"></div><div class="tr" data-t='{json.dumps(tr)}' data-m='{json.dumps(x["months"])}'><h2>近 12 個月</h2><div class="bs"></div></div></section>
 <footer class="z6"><a data-b="PV" href="{prev}">上一頁</a><span data-b="CP"></span><a data-b="NX" href="{nxt}">下一頁</a>{foot(x)}</footer>{info(x)}<p class="toast" role="status"></p><script src="app.js?v={VER}"></script><script src="talk.js?v=3defd1da" data-site="radar"></script>{VC}</body></html>'''
+# 新登記進出口廠商：資料是國際貿易署的出進口廠商登記，由 Factory Check 每週整理成 JSON（只有公司名、統編、縣市、登記日），這裡直接讀。讀不到就沒有這一頁，也不會出現連結
+XP = 'new-exporters.html'; XD = {}
+def exporters_load():
+    src = 'https://binchang2026.github.io/taiwan-factory-check/api/v1/'
+    try:
+        if len(sys.argv) > 2: rd = lambda f: json.load(open(os.path.join(sys.argv[2], f), encoding='utf-8'))      # 測試：第二個參數給資料夾
+        elif len(sys.argv) > 1: return
+        else:
+            import requests
+            def rd(f): r = requests.get(src + f, timeout=(12, 60)); r.raise_for_status(); return r.json()
+        ix = rd('new-exporters.json'); L = [m for m in ix['months'] if m['complete']][-12:]; d = rd(f"new-exporters/{L[-1]['month']}.json")
+        if len(d['list']) < 300 or len(L) < 3: raise ValueError(f"只有 {len(d['list'])} 家、{len(L)} 個月")
+        XD.update(months=L, m=d['month'], day=ix['updated'], rows=[r for r in d['list'] if r['city_zh'] in CTY], all=len(d['list']))
+    except Exception as e: XD.clear(); print('新出口商：這次沒有這一頁', repr(e)[:160])
+def exporters(x, nxt):
+    R = XD['rows']; n = len(R); y, m = int(XD['m'][:4]), int(XD['m'][5:]); ym = f'{y} 年 {m} 月'; f = sum(r['has_registered_factory'] for r in R); cc = Counter(r['city_zh'] for r in R); top = '、'.join(f'{CTY[c][1]} {v} 家' for c, v in cc.most_common(3)); N = lambda v: f'{v:,}'
+    ol = ''
+    for g, one, cs in GROUPS:
+        ol += f'<div class="g"><p data-1="{one}"><b>{g}</b><i>{sum(x["cc"][c] for c in cs)}</i></p><div>' + ''.join(f'<a href="{CTY[c][2]}.html" title="{CTY[c][1]}新工廠 {x["cc"][c]} 家">{CTY[c][0]}</a>' for c in cs) + '</div></div>'
+    ol += f'<div class="g gi"><p data-1="業"><b>行業</b><i>{len(x["inds"])}</i></p><div>' + ''.join(f'<a href="{IND[i][2]}.html" title="{IND[i][1]}新工廠 {x["ic"][i]} 家">{IND[i][0]}</a>' for i in x['inds']) + '</div></div>'
+    way = lambda r: '進口、出口' if r['may_import'] and r['may_export'] else '出口' if r['may_export'] else '進口' if r['may_import'] else ''
+    side = ''.join(f'<li><button type="button" data-f="{c}"><span>{CTY[c][1]}</span><b></b><i></i></button></li>' for c, _ in cc.most_common())
+    li = ''.join(f'<li data-s="{int(r["has_registered_factory"])}" data-k="{r["city_zh"]}" data-i="{way(r)}" data-c="{CTY[r["city_zh"]][1]}" data-u="{r["tax_id"]}"><button type="button"><time datetime="{r["date"]}">{r["date"][5:].replace("-", "/")}</time><b>{E(r["name"])}</b><span>{CTY[r["city_zh"]][0]}</span><em>{E(r.get("name_en", ""))}</em></button></li>' for r in R)
+    tr = [[q['companies'] - q['with_registered_factory'], q['with_registered_factory']] for q in XD['months']]
+    title = f'新登記進出口廠商名單｜{ym} {N(n)} 家，依縣市查｜新工廠雷達'; desc = f'{ym}有 {N(n)} 家公司新登記成為進出口廠商，最多的是{top}；其中 {f} 家有自己的工廠。給報關行、貨運承攬、出口保險找新客戶，列出公司名、統編、縣市、登記日，免費。'
+    ld = {'@context': 'https://schema.org', '@graph': [{'@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': '新工廠雷達', 'item': SITE}, {'@type': 'ListItem', 'position': 2, 'name': '新登記進出口廠商', 'item': SITE + XP}]}, {'@type': 'Dataset', 'name': f'{ym}新登記進出口廠商名單', 'description': desc, 'url': SITE + XP, 'license': 'https://data.gov.tw/license', 'isBasedOn': 'https://data.gov.tw/dataset/79641', 'temporalCoverage': XD['m'], 'spatialCoverage': '臺灣', 'dateModified': XD['day'], 'isAccessibleForFree': True, 'creator': {'@type': 'Person', 'name': 'Bin Chang'}, 'distribution': [{'@type': 'DataDownload', 'encodingFormat': 'application/json', 'contentUrl': f'https://binchang2026.github.io/taiwan-factory-check/api/v1/new-exporters/{XD["m"]}.json'}]}]}
+    inf = f'''<dialog id="info"><h2>這份名單怎麼來的</h2><dl><dt>來源</dt><dd>經濟部國際貿易署「出進口廠商登記」，讀取日 {XD['day']}。依<a href="https://data.gov.tw/license" rel="noopener">政府資料開放授權條款第 1 版</a>使用，這裡只做整理。</dd><dt>新登記</dt><dd>那個月第一次登記，可以開始進出口。還沒有出過貨的也在裡面。</dd><dt>有工廠</dt><dd>同一個統編，也在登記工廠名錄裡。</dd><dt>沒有放的</dt><dd>負責人、電話、地址，官方檔有，這裡不放。{f"另有 {XD['all'] - n} 家地址不在 22 縣市，沒有列。" if XD['all'] > n else ''}</dd><dt>給程式讀</dt><dd><a href="https://binchang2026.github.io/taiwan-factory-check/api/v1/new-exporters.json">近 12 個月，JSON</a></dd></dl><button type="button" class="x" data-close>知道了</button></dialog>'''
+    ft = f'<p class="ft">資料：國際貿易署，{XD["day"]}<button type="button" data-info>資料說明</button><a class="rg" href="./">新工廠名單</a><a href="https://opsprooflab.github.io/author.html" rel="author noopener">Bin Chang</a><button type="button" class="tk" data-talk>留話給我</button></p>'
+    return head(title, desc, XP, ld) + f'''<body class="lst" data-name="新進出口商" data-m="{m}" data-axis="e"><header class="z1"><a class="bk" href="./">← 首頁</a><h1>新進出口商<b>{N(n)}</b>家</h1><p>{ym}登記</p></header>
+<nav class="z2" aria-label="縣市與行業"><div class="beam" aria-hidden="true"><svg class="hook" viewBox="0 0 40 34"><path d="M6 0h28v7H6z"/><path d="M20 7v11m0 0a6 6 0 1 1-6 6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></div>{ol}</nav>
+<div class="tabs" role="tablist"><button type="button" data-t="3">縣市</button><button type="button" data-t="4" class="on">名單</button><button type="button" data-t="5">細節</button></div>
+<section class="z3"><h2>在哪個縣市</h2><ul class="fl"><li><button type="button" data-f="" class="on"><span>全部</span><b></b><i></i></button></li>{side}</ul><div class="pg"></div></section>
+<section class="z4" id="box"><div class="bar"><div class="ty"><button type="button" data-s="0"><i class="sq"></i>沒工廠<b></b></button><button type="button" data-s="1"><i class="ci"></i>有工廠<b></b></button></div><div class="pg"></div><span data-b="FS"></span></div><h2 class="sr">新登記進出口廠商名單</h2><ol class="rows">{li}</ol><p class="no" hidden>這個條件沒有公司。</p></section>
+<section class="z5"><div class="dt"></div><div class="tr" data-t='{json.dumps(tr)}' data-m='{json.dumps([q["month"] for q in XD["months"]])}'><h2>近 {len(tr)} 個月</h2><div class="bs"></div></div></section>
+<footer class="z6"><a data-b="PV" href="factory-count.html">上一頁</a><span data-b="CP"></span><a data-b="NX" href="{nxt}">下一頁</a>{ft}</footer>{inf}<p class="toast" role="status"></p><script src="app.js?v={VER}"></script><script src="talk.js?v=3defd1da" data-site="radar"></script>{VC}</body></html>'''
 # 工廠登記頁。數字都來自現行法規，改法規時改這裡：認定標準第 3 條、工廠管理輔導法、收費標準
 REG_DAY = '2026-12-25'; LAW = 'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode='
 LIM = {'n': [150, 75], 's': [50, 2.25]}
