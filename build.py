@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """新工廠雷達：抓官方「登記工廠名錄」，產生靜態網站到 _site/。
 網頁只放工廠名稱、縣市區、行業、產品、核准日期；api/ 多一個公司統編。負責人與電話讀進來就丟掉。"""
-import csv, html, io, json, os, re, shutil, sys, time, zipfile
+import csv, gzip, html, io, json, os, re, shutil, sys, time, zipfile
 from collections import Counter
 INDEX = 'https://www.ida.gov.tw/opendata/02/SDD6569.csv'
 SITE = 'https://binchang2026.github.io/new-factory-radar/'
@@ -48,9 +48,13 @@ def where():
     except Exception as e: print('目錄讀不到，用它上次寫的網址：', repr(e)[:160]); return FILE
 def load():
     if len(sys.argv) > 1: return text(open(sys.argv[1], 'rb').read()), '2026-12-21'
-    url = where()
-    z = zipfile.ZipFile(io.BytesIO(fetch(url))); i = max(z.infolist(), key=lambda i: i.file_size)
-    return text(z.read(i)), '%04d-%02d-%02d' % i.date_time[:3]
+    try:
+        url = where()
+        z = zipfile.ZipFile(io.BytesIO(fetch(url))); i = max(z.infolist(), key=lambda i: i.file_size); t = text(z.read(i))
+        if t.count('\n') < 80000: raise ValueError(f'只有 {t.count(chr(10))} 列')
+        return t, '%04d-%02d-%02d' % i.date_time[:3]
+    except (Exception, SystemExit) as e: print('官方檔讀不到，用 Factory Check 上次留的那一份：', repr(e)[:200])      # 頁面的檔案日期會跟著寫那一份的日期
+    t = gzip.decompress(fetch('https://binchang2026.github.io/taiwan-factory-check/n/reg.csv.gz')).decode('utf-8'); m = re.match(r'#(\d{4}-\d\d-\d\d)\n', t); return t[m.end():], m[1]
 def town(c, t):
     m = re.match('.{1,4}?區' if c.endswith('市') else '.{1,3}?[鄉鎮市]', t[3:]); return m[0] if m else ''
 def parts(s, n): return list(dict.fromkeys(re.findall(r'(\d{%d})([^\d]+?)(?=、\d{%d}|、?$)' % (n, n), s)))
