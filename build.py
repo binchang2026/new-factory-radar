@@ -5,6 +5,8 @@ import csv, html, io, json, os, re, shutil, sys, time, zipfile
 from collections import Counter
 INDEX = 'https://www.ida.gov.tw/opendata/02/SDD6569.csv'
 SITE = 'https://binchang2026.github.io/new-factory-radar/'
+PAGES_DAY = '2026-12-27'      # 版面或文字最後一次改的日子；改了頁面就改這裡。網站地圖的更新日＝資料日期和這個日子取晚的，不會寫到未來
+def lm(d): return max(d, min(PAGES_DAY, time.strftime('%Y-%m-%d', time.gmtime(time.time() + 28800))))
 OUT = '_site'
 E = lambda s: html.escape(str(s), quote=True)
 
@@ -85,7 +87,8 @@ def main():
         open(f'{OUT}/{slug(a, k)}', 'w', encoding='utf-8').write(page(ctx, a, k, slug(*order[n - 1]), slug(*order[(n + 1) % len(order)]))); urls.append(slug(a, k))
     open(f'{OUT}/factory-registration.html', 'w', encoding='utf-8').write(reg(ctx)); urls.insert(1, 'factory-registration.html')
     if SPEC: open(f'{OUT}/special-factory.html', 'w', encoding='utf-8').write(spec(ctx)); urls.insert(2, 'special-factory.html')
-    for c in json.load(open('src/fee.json', encoding='utf-8'))['c'] if SPEC else ():
+    FJ = json.load(open('src/fee.json', encoding='utf-8')) if SPEC else {'c': {}}
+    for c in [*FJ['c'], *(c for c in FJ.get('tel', {}) if c not in FJ['c'])]:      # 有減免公告的縣市，加上有官方電話的縣市
         u = f'special-factory-{CTY[c][2]}.html'; open(f'{OUT}/{u}', 'w', encoding='utf-8').write(spec(ctx, c)); urls.append(u)
     os.makedirs(f'{OUT}/data'); csvf = lambda h, L: '\ufeff' + '\r\n'.join([h] + [','.join(map(str, r)) for r in L]) + '\r\n'; mc = Counter((r['d'][:7], r['c'], r['s']) for r in year); mi = Counter((r['d'][:7], i, r['s']) for r in year for i in r['i'])      # 開放資料：只有家數，沒有廠名
     assert sum(mc.values()) == len(year)
@@ -93,7 +96,7 @@ def main():
     open(f'{OUT}/data/new-factories-by-industry.csv', 'w', encoding='utf-8').write(csvf('月份,行業代碼,行業,新登記,補登記', [(q, i, IND[i][1], mi[(q, i, 0)], mi[(q, i, 1)]) for q in months for i in ctx['inds']]))
     open(f'{OUT}/feed.xml', 'w', encoding='utf-8').write(feed(months, year, fdate))
     open(f'{OUT}/factory-count.html', 'w', encoding='utf-8').write(count(ctx)); urls.insert(3, 'factory-count.html')
-    open(f'{OUT}/sitemap.xml', 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{SITE}{u}</loc><lastmod>{fdate}</lastmod></url>' for u in urls) + '</urlset>\n')
+    open(f'{OUT}/sitemap.xml', 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{SITE}{u}</loc><lastmod>{lm(fdate)}</lastmod></url>' for u in urls) + '</urlset>\n')
     open(f'{OUT}/llms.txt', 'w', encoding='utf-8').write(f'# 新工廠雷達\n\n> {ctx["ym"]}全台新登記工廠 {len(new)} 家，另有原有工廠補登記 {len(now) - len(new)} 家。依縣市與行業列出名單，每月更新。資料來源：經濟部產業發展署登記工廠名錄，檔案日期 {fdate}。\n\n- [工廠登記要不要辦：坪數與馬力試算、機器配置圖線上畫]({SITE}factory-registration.html)\n' + (f'- [特定工廠年費減免與期限：各縣市營運管理金、納管輔導金]({SITE}special-factory.html)\n' if SPEC else '') + f'- [台灣有幾家工廠：各縣市 × 各行業，可下載]({SITE}factory-count.html)\n' + '\n'.join(f'- [{(CTY[k][1] if a == "c" else IND[k][1])}新工廠名單]({SITE}{slug(a, k)})' for a, k in order) + '\n')
     meta = {'month': M, 'new': len(new), 'resubmitted': len(now) - len(new), 'file_date': fdate, 'total': total, 'by_county': {CTY[c][2]: n for c, n in cc.most_common()}, 'by_industry': {i: n for i, n in ic.most_common()}}
     open(f'{OUT}/{KEY}.txt', 'w').write(KEY)
@@ -118,7 +121,7 @@ def feed(months, year, fdate):
 def info(x):
     return f'''<dialog id="info"><h2>這份名單怎麼來的</h2><dl><dt>來源</dt><dd>經濟部產業發展署「登記工廠名錄」，檔案日期 {x['fdate']}。依<a href="https://data.gov.tw/license" rel="noopener">政府資料開放授權條款第 1 版</a>使用，這裡只做整理。</dd>
 <dt><i class="sq"></i>新登記</dt><dd>當月第一次拿到工廠登記的工廠。可能是新蓋，也可能是搬遷、擴廠後的新廠。</dd><dt><i class="ci"></i>補登記</dt><dd>特定工廠登記。工廠原本就在運作，改善環保、消防後來補登記。{SL("年費和期限")}</dd>
-<dt>沒列到的</dt><dd>官方名錄只有目前生產中的工廠，所以越早的月份會少算一些。</dd><dt>下載</dt><dd>近 12 個月家數：<a href="data/new-factories-by-county.csv" download>依縣市</a>、<a href="data/new-factories-by-industry.csv" download>依行業</a>。<a href="feed.xml">訂閱每月更新</a></dd><dt>要更正</dt><dd>名單照官方資料，請向工廠所在地縣市政府更正，下次更新就會跟著改。</dd><dt>也做了</dt><dd><a href="https://binchang2026.github.io/export-per-kilo/">出口一公斤</a>、<a href="https://binchang2026.github.io/factory-abacus/">工廠算盤</a></dd></dl><button type="button" class="x" data-close>知道了</button></dialog>'''
+<dt>沒列到的</dt><dd>官方名錄只有目前生產中的工廠，所以越早的月份會少算一些。一家工廠可以登記好幾種行業，所以各行業加起來會比總數多。</dd><dt>下載</dt><dd>近 12 個月家數：<a href="data/new-factories-by-county.csv" download>依縣市</a>、<a href="data/new-factories-by-industry.csv" download>依行業</a>。<a href="feed.xml">訂閱每月更新</a></dd><dt>要更正</dt><dd>名單照官方資料，請向工廠所在地縣市政府更正，下次更新就會跟著改。</dd><dt>也做了</dt><dd><a href="https://binchang2026.github.io/zh.html">全部免費工具</a>、<a href="https://binchang2026.github.io/export-per-kilo/">出口一公斤</a>、<a href="https://binchang2026.github.io/factory-abacus/">工廠算盤</a></dd></dl><button type="button" class="x" data-close>知道了</button></dialog>'''
 def foot(x): return f'<p class="ft">資料：經濟部產業發展署，{x["fdate"]}<button type="button" data-info>資料說明</button><a class="rg" href="factory-registration.html">要不要辦登記</a>{SL("特定工廠年費", " class=rg")}<a href="https://opsprooflab.github.io/author.html" rel="author noopener">Bin Chang</a><button type="button" class="tk" data-talk>留話給我</button></p>'
 
 def building(n, big):
@@ -140,7 +143,7 @@ def home(x):
 <nav class="ich" aria-label="依行業看"><p>依行業看</p><div>{chips}</div></nav>
 <main class="map"><div class="mp" role="group" aria-label="點縣市看名單">{lots}</div><p class="tip">點一個縣市</p></main>
 <section class="pn" id="pn" aria-live="polite"></section><footer>{foot(x)}</footer>{info(x)}
-<script id="d" type="application/json">{json.dumps({'m': x['m'], 'best': CTY[best][2], 'c': data}, ensure_ascii=False).replace('</', '<\\/')}</script><script src="app.js?v={VER}"></script><script src="talk.js?v=f9d486c8" data-site="radar"></script>{VC}</body></html>'''
+<script id="d" type="application/json">{json.dumps({'m': x['m'], 'best': CTY[best][2], 'c': data}, ensure_ascii=False).replace('</', '<\\/')}</script><script src="app.js?v={VER}"></script><script src="talk.js?v=3defd1da" data-site="radar"></script>{VC}</body></html>'''
 
 def page(x, a, k, prev, nxt):
     name, slug = (CTY[k][1], CTY[k][2]) if a == 'c' else (IND[k][1].split('（')[0], IND[k][2]); full = name if a == 'c' else IND[k][1]
@@ -163,7 +166,7 @@ def page(x, a, k, prev, nxt):
 <section class="z3"><h2>{'哪種工廠' if a == 'c' else '在哪個縣市'}</h2><ul class="fl"><li><button type="button" data-f="" class="on"><span>全部</span><b></b><i></i></button></li>{side}</ul><div class="pg"></div></section>
 <section class="z4" id="box"><div class="bar"><div class="ty"><button type="button" data-s="0"><i class="sq"></i>新登記<b></b></button><button type="button" data-s="1"><i class="ci"></i>補登記<b></b></button></div><div class="pg"></div><span data-b="FS"></span></div><h2 class="sr">{name}新工廠名單</h2>{f'<p class="ex">{x["m"]} 月家數少，連同前幾個月一起列。</p>' if ext else ''}<ol class="rows">{li}</ol><p class="no" hidden>這個條件沒有工廠。</p></section>
 <section class="z5"><div class="dt"></div><div class="tr" data-t='{json.dumps(tr)}' data-m='{json.dumps(x["months"])}'><h2>近 12 個月</h2><div class="bs"></div></div></section>
-<footer class="z6"><a data-b="PV" href="{prev}">上一頁</a><span data-b="CP"></span><a data-b="NX" href="{nxt}">下一頁</a>{foot(x)}</footer>{info(x)}<p class="toast" role="status"></p><script src="app.js?v={VER}"></script><script src="talk.js?v=f9d486c8" data-site="radar"></script>{VC}</body></html>'''
+<footer class="z6"><a data-b="PV" href="{prev}">上一頁</a><span data-b="CP"></span><a data-b="NX" href="{nxt}">下一頁</a>{foot(x)}</footer>{info(x)}<p class="toast" role="status"></p><script src="app.js?v={VER}"></script><script src="talk.js?v=3defd1da" data-site="radar"></script>{VC}</body></html>'''
 # 工廠登記頁。數字都來自現行法規，改法規時改這裡：認定標準第 3 條、工廠管理輔導法、收費標準
 REG_DAY = '2026-12-25'; LAW = 'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode='
 LIM = {'n': [150, 75], 's': [50, 2.25]}
@@ -189,7 +192,7 @@ def reg(x):
          f'<h2>送到廠址所在的縣市政府</h2><table><tr><th>哪一種</th><th>每件</th></tr><tr><td>工廠登記</td><td>5,000 元</td></tr><tr><td>變更登記</td><td>3,000 元</td></tr><tr><td>設立許可（少數行業，蓋之前先拿）</td><td>10,000 元</td></tr></table><p>核准登記之後才能開始生產。規模沒到也可以申請，有些客戶會看有沒有登記。</p><p class="src"><a href="https://www.cto.moea.gov.tw/upload/law_upload/%E7%94%B3%E8%AB%8B%E5%B7%A5%E5%BB%A0%E8%A8%AD%E7%AB%8B%E8%A8%B1%E5%8F%AF%E5%8F%8A%E7%99%BB%E8%A8%98%E4%BA%8B%E9%A0%85%E6%94%B6%E8%B2%BB%E6%A8%99%E6%BA%96.odt" rel="noopener">收費標準</a>、{a("J0030043", "工廠管理輔導法")}第 3、10、11 條</p>',
          f'<h2>這三件別忘記</h2><ul><li>面積、用電、產品變了，要辦變更登記。限期沒辦，罰 5,000 到 25,000 元。</li><li>搬廠或換行業，要重新申請。</li><li>停工超過一年，會當成歇業。</li></ul><p>登記好的工廠會列進政府名錄，<a href="./">{x["ym"]}新登記的 {len(x["new"])} 家在這裡</a>。</p><p class="src">{a("J0030043", "工廠管理輔導法")}第 16、20、32 條</p>']
     sec = ''.join(f'<div class="sp0" id="s{i + 1}"{"" if i == 0 else " hidden"}>{h}</div>' for i, h in enumerate(s))
-    inf = f"""<dialog id="info"><h2>怎麼算的</h2><dl><dt>面積</dt><dd>1 坪＝3.3058 平方公尺。只算做製造加工的廠房。</dd><dt>用電</dt><dd>1 馬力＝0.75 kW，照縣市政府申請書的換算。馬力和電熱加在一起算。機台的數字是範例，請照銘牌改。</dd><dt>走道</dt><dd>機器之間的通道至少 80 公分，主要人行道至少 1 公尺（{a("N0060009", "職業安全衛生設施規則")}第 31 條）。</dd><dt>不算工廠</dt><dd>只做分裝、包裝、檢測、滅菌、冷藏、冷凍、修理、安裝；同一門牌自製自賣麵包、麵條、豆腐、糖果。</dd><dt>也做了</dt><dd><a href="https://binchang2026.github.io/factory-abacus/layout.html">工廠佈置圖</a>：照製程順序排機台，算搬運距離。</dd><dt>查閱日</dt><dd>{REG_DAY}。最後以縣市政府認定為準。</dd></dl><button type="button" class="x" data-close>知道了</button></dialog>"""
+    inf = f"""<dialog id="info"><h2>怎麼算的</h2><dl><dt>面積</dt><dd>1 坪＝3.3058 平方公尺。只算做製造加工的廠房。</dd><dt>用電</dt><dd>1 馬力＝0.75 kW，照縣市政府申請書的換算。馬力和電熱加在一起算。機台的數字是範例，請照銘牌改。</dd><dt>走道</dt><dd>機器之間的通道至少 80 公分，主要人行道至少 1 公尺（{a("N0060009", "職業安全衛生設施規則")}第 31 條）。</dd><dt>不算工廠</dt><dd>只做分裝、包裝、檢測、滅菌、冷藏、冷凍、修理、安裝；同一門牌自製自賣麵包、麵條、豆腐、糖果。</dd><dt>也做了</dt><dd><a href="https://binchang2026.github.io/factory-abacus/layout.html">工廠佈置圖</a>：照製程順序排機台，算搬運距離。</dd><dt>查閱日</dt><dd>{REG_DAY}。最後以縣市政府認定為準。</dd><dt>也做了</dt><dd><a href="https://binchang2026.github.io/zh.html">全部免費工具</a></dd></dl><button type="button" class="x" data-close>知道了</button></dialog>"""
     ft = foot(x).replace('<a class="rg" href="factory-registration.html">要不要辦登記</a>', '').replace(f'資料：經濟部產業發展署，{x["fdate"]}', f'法規查閱日 {REG_DAY}').replace('資料說明', '怎麼算的')
     return head(title, desc, path, ld).replace(f'<link rel="stylesheet" href="style.css?v={VER}">', f'<link rel="stylesheet" href="style.css?v={VER}"><link rel="stylesheet" href="reg.css?v={VREG}">') + f"""<body class="lst reg" data-v="4" data-k="yes"><header class="z1"><a class="bk" href="./">← 首頁</a><h1>工廠登記要不要辦？</h1><b class="an" id="ans" aria-live="polite">要辦</b><p id="why"></p></header>
 <nav class="z2" aria-label="辦登記的五步"><div class="beam" aria-hidden="true"><svg class="hook" viewBox="0 0 40 34"><path d="M6 0h28v7H6z"/><path d="M20 7v11m0 0a6 6 0 1 1-6 6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></div>{st}</nav>
@@ -201,24 +204,30 @@ def reg(x):
 <div class="ed" id="ed"><label>名稱<input data-e="n" maxlength="12"></label><label>長 m<input data-e="w" type="number" inputmode="decimal" step="any" min="0.2"></label><label>寬 m<input data-e="h" type="number" inputmode="decimal" step="any" min="0.2"></label><label>用電<input data-e="p" type="number" inputmode="decimal" step="any" min="0"></label><label>單位<select data-e="k"><option value="HP">馬力</option><option value="kW">kW</option></select></label><button type="button" data-x="r">轉向</button><button type="button" data-x="c">再一台</button><button type="button" data-x="d">拿掉</button></div></section>
 <section class="z5">{sec}<button type="button" class="ask" data-ask>機台怎麼擺？留話給我</button></section>
 <footer class="z6"><span data-b="SV"></span><span data-b="CP"></span>{ft}</footer>{inf}<dialog id="pic"><img alt="主要機器設備配置圖草圖"><div class="r"><a download="機器設備配置圖.png">下載圖片</a><button type="button" class="x" data-close>關閉</button></div></dialog><p class="toast" role="status"></p>
-<script id="r" type="application/json">{json.dumps({'lim': LIM, 'url': SITE + path})}</script><script src="reg.js?v={VREG}"></script><script src="talk.js?v=f9d486c8" data-site="radar"></script>{VC}</body></html>"""
+<script id="r" type="application/json">{json.dumps({'lim': LIM, 'url': SITE + path})}</script><script src="reg.js?v={VREG}"></script><script src="talk.js?v=3defd1da" data-site="radar"></script>{VC}</body></html>"""
 # 特定工廠頁：期限與年費照特定工廠登記辦法（115-05-18 修正）、用地審查辦法（115-03-18 修正）；各縣市減免在 src/fee.json，改了要改 day
 VSP = hashlib.sha1(b''.join(open(f'src/{f}', 'rb').read() for f in ('spec.css', 'spec.js', 'fee.json'))).hexdigest()[:8] if SPEC else ''
 def spec(x, one=None):
-    F = json.load(open('src/fee.json', encoding='utf-8')); C = F['c']; path = f'special-factory-{CTY[one][2]}.html' if one else 'special-factory.html'; day = F['day']; ok = [c for c in C if C[c]['t'] == '免繳']
+    F = json.load(open('src/fee.json', encoding='utf-8')); C = F['c']; TL = {c: v for c, v in F.get('tel', {}).items() if c not in C}; path = f'special-factory-{CTY[one][2]}.html' if one else 'special-factory.html'; day = F['day']; ok = [nm0 for nm0 in (CTY[c][1] for c in C if C[c]['st'] == 'ok')]; say = [CTY[c][1] for c in C if C[c]['st'] == 'say']
     sp = Counter(r['c'] for r in x['year'] if r['s']); sm = Counter(r['c'] for r in x['now'] if r['s'])      # 官方名錄裡編號 S 開頭＝特定工廠登記
     nm = lambda c: CTY[c][1]; a = lambda code, t: f'<a href="{LAW}{code}" rel="noopener" target="_blank">{t}</a>'
-    title = f'特定工廠年費今年免繳嗎？{len(C)} 縣市營運管理金、納管輔導金減免＋期限倒數｜新工廠雷達'
-    desc = f'{"、".join(nm(c) for c in C)}今年減免特定工廠營運管理金和納管輔導金。點你的縣市看要繳多少、已經繳的怎麼抵，再看改善計畫、特定工廠登記、用地計畫還剩幾天。查閱日 {day}。'
-    Q = [('特定工廠營運管理金，2026 年要繳嗎？', f'看縣市。到 {day} 為止，查到宣布免繳的有{"、".join(nm(c) for c in ok)}；南投縣減半，苗栗縣有減免。其他縣市我們沒查到公告，先問縣市政府；沒有減免，就在 2027 年 3 月 19 日前照原本的金額繳。'),
+    title = '特定工廠年費今年要繳嗎？營運管理金、納管輔導金試算＋期限倒數｜新工廠雷達'
+    desc = f'填廠地大小，看特定工廠營運管理金、納管輔導金一年多少錢。{"、".join(ok)}今年免收，{"、".join(say)}宣布免繳。再看改善計畫、特定工廠登記、用地計畫還剩幾天。查閱日 {day}。'
+    Q = [('特定工廠營運管理金，2026 年要繳嗎？', f'看縣市。{day} 查，{"、".join(ok)}公告免收；{"、".join(say)}宣布免繳，核定了沒要先確認。其他縣市先打去問再繳；沒有減免，就在 2027 年 3 月 19 日前照原本的金額繳。'),
          ('營運管理金、納管輔導金一年多少錢？', '兩種算法一樣，看廠地面積：300 平方公尺（約 90.8 坪）以內 2 萬元，超過的每 100 平方公尺加 5,000 元，不足 100 也算 100，一年最多 10 萬元。'),
-         ('已經繳了 115 年度的錢，可以退嗎？', '多數縣市是抵 116 年度。台中市和新北市可以申請退還，台中市要在 2027 年 3 月 19 日前申請。'),
+         ('已經繳了 115 年度的錢，可以退嗎？', '看縣市。新北市會轉抵 116 年度，要退錢的在 2027 年 3 月 19 日前申請。台中市宣布，經濟部核定後可以退，也可以留抵明年。其他縣市先打去問。'),
          ('特定工廠登記最晚什麼時候要拿到？', '2030 年 3 月 19 日。到那天還沒拿到，改善計畫的核定就失效。'),
          ('改善計畫做不完，可以延嗎？', '可以申請。核定那天起 2 年內要做完，來不及的，要在期滿前 3 個月之前送展延，最多延到 2030 年 3 月 19 日。'),
          ('還沒納管的工廠，現在還能申請嗎？', '不行。申請納管在 2022 年 3 月 19 日截止，改善計畫在 2023 年 3 月 19 日截止。'),
          ('特定工廠登記有效到什麼時候？', '到 2040 年 3 月 19 日。非都市土地要變更編定的，用地計畫最晚 2032 年 3 月 19 日送。')]
     h1 = '特定工廠的年費，今年要繳嗎？'
-    if one:
+    if one in TL:
+        v = TL[one]; N = nm(one); ph = v['n'] + (f' 轉 {v["x"]}' if v.get('x') else ''); h1 = f'{N}特定工廠年費，今年要繳多少？'
+        title = f'{N}特定工廠營運管理金、納管輔導金試算：2026 年要繳多少？｜新工廠雷達'
+        desc = f'{N}特定工廠和納管工廠一年繳多少：廠地 300 平方公尺以內 2 萬元，最多 10 萬元，2027 年 3 月 19 日前繳。繳之前先打{v["t"]} {ph}，問今年的減免核定了沒。過去 12 個月{N}至少 {sp[one]} 家拿到特定工廠登記。查閱日 {day}。'
+        Q = [(f'{N}特定工廠營運管理金，2026 年要繳嗎？', f'先問再繳。到 {day} 為止，我們還沒讀到{N}的官方減免公告，不代表沒有。打{v["t"]} {ph}，問今年的減免經濟部核定了沒。沒有減免，就在 2027 年 3 月 19 日前照原本的金額繳。'), Q[1],
+             (f'{N}有多少家拿到特定工廠登記？', f'照經濟部登記工廠名錄（{x["fdate"]}），{x["ym"]}有 {sm[one]} 家，過去 12 個月至少 {sp[one]} 家。名錄只列還在生產的，所以寫至少。')] + Q[3:5] + Q[6:7]
+    elif one:
         v = {**C[one]}; N = nm(one); v['t'] = {'say': '市府宣布免繳', 'half': '縣府宣布減半'}.get(v['st'], v['t']); h1 = f'{N}特定工廠年費：{v["t"] if v["st"] in ("say", "half") else "今年" + v["t"]}'
         title = f'{N}特定工廠營運管理金、納管輔導金 2026 年{v["t"]}：已經繳的怎麼辦｜新工廠雷達'
         desc = f'{N}特定工廠和納管工廠 115 年度年費，{v["t"]}。{v["how"]}{v["paid"]}過去 12 個月{N}至少 {sp[one]} 家拿到特定工廠登記。查閱日 {day}。'
@@ -229,27 +238,27 @@ def spec(x, one=None):
           {'@type': 'WebPage', 'name': title, 'url': SITE + path, 'inLanguage': 'zh-Hant-TW', 'dateModified': day, 'author': {'@type': 'Person', 'name': 'Bin Chang', 'url': 'https://opsprooflab.github.io/author.html'}},
           {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': t}} for q, t in Q]}]}
     lab = {'ok': '免繳', 'say': '免繳', 'half': '減半', 'cut': '減免'}
-    tiles = ''.join((f'<a href="special-factory-{v[2]}.html"' if c in C else '<button type="button"') + f' class="sfc {C[c]["st"] if c in C else "nil"}" data-c="{v[2]}" style="grid-area:{v[6] + 1}/{v[5] + 1}">{v[0]}<small>{lab[C[c]["st"]] if c in C else "–"}</small>' + ('</a>' if c in C else '</button>') for c, v in CTY.items())
+    tiles = ''.join((f'<a href="special-factory-{v[2]}.html"' if c in C or c in TL else '<button type="button"') + f' class="sfc {C[c]["st"] if c in C else "nil"}" data-c="{v[2]}" style="grid-area:{v[6] + 1}/{v[5] + 1}">{v[0]}<small>{lab[C[c]["st"]] if c in C else "先問"}</small>' + ('</a>' if c in C or c in TL else '</button>') for c, v in CTY.items())
     st = ''.join(f'<button type="button" class="sft" data-t2="{i}"><span>{t}</span><b>–</b><em></em></button>' for i, t in enumerate(('繳年費', '改善做完', '拿到特登', '送用地計畫', '特登到期')))
     det = [('2027-03-19：繳年費', ['每年 3 月 19 日前繳當年度的錢。', '沒繳，縣市政府會通知，30 天內要補。', '再不繳：納管中的會被駁回，有特登的會被廢止。'], f'{a("J0030152", "特定工廠登記辦法")}第 5、17 條'),
            ('改善計畫：核定起 2 年', ['從核定那天算，2 年內要做完。', '來不及，期滿前 3 個月之前送展延。', '最多延到 2030-03-19。'], f'{a("J0030152", "特定工廠登記辦法")}第 11 條'),
            ('2030-03-19：拿到特登', ['這天還沒拿到特定工廠登記，改善計畫的核定就失效。', '環保、消防、水源的文件要先齊，送件不要等到最後一年。'], f'{a("J0030152", "特定工廠登記辦法")}第 15 條'),
            ('2032-03-19：送用地計畫', ['非都市土地要變更編定的，用地計畫最晚這天送。', '核定後 2 年內要辦好工廠登記，最多再延 2 年。'], f'{a("J0030153", "用地變更審查辦法")}第 3、10 條'),
            ('2040-03-19：特登到期', ['特定工廠登記只到這天。', '在這之前，土地和建築物都要變合法，換成一般的工廠登記。'], f'{a("J0030152", "特定工廠登記辦法")}第 25 條')]
-    dets = '<div class="sfd" data-d="c">' + (f'<h2>{nm(one)}：{C[one]["t"]}</h2><ul><li>{C[one]["how"]}</li><li>{C[one]["paid"]}</li></ul>' if one else '') + '</div>' + ''.join(f'<div class="sfd" data-d="{i}" hidden><h2>{h}</h2><ul>{"".join(f"<li>{t}</li>" for t in u)}</ul><p class="src">{s}</p></div>' for i, (h, u, s) in enumerate(det))
+    dets = '<div class="sfd" data-d="c">' + (f'<h2>{nm(one)}：{C[one]["t"]}</h2><ul><li>{C[one]["how"]}</li><li>{C[one]["paid"]}</li></ul>' if one in C else f'<h2>{nm(one)}：先問縣府</h2><ul><li class="tl"><span><a href="{E(TL[one]["u"])}" rel="noopener" target="_blank">{TL[one]["t"]}</a> <a href="tel:{TL[one]["n"].replace("-", "")}">{TL[one]["n"]}</a></span></li><li>問：今年的減免，核定了沒？我們還沒讀到公告。</li></ul>' if one else '') + '</div>' + ''.join(f'<div class="sfd" data-d="{i}" hidden><h2>{h}</h2><ul>{"".join(f"<li>{t}</li>" for t in u)}</ul><p class="src">{s}</p></div>' for i, (h, u, s) in enumerate(det))
     no = ''.join(f'<li>{t}</li>' for t in ('換公司或商號（事業主體）', '廠地、廠房加大', '改做不是低污染的產品', '把廠房給別人開工廠', '獨資換負責人、合夥換合夥人（繼承除外）'))
-    inf = f"""<dialog id="info"><h2>怎麼查的</h2><dl><dt>年費</dt><dd>納管中繳「納管輔導金」，有特登繳「營運管理金」，算法一樣。</dd><dt>減免</dt><dd>2026 年 5 月修法後，縣市可以自己提減免，經濟部核定就能做。這裡照新聞和公告整理，斜線的是還沒看到核定消息。</dd><dt>沒查到</dt><dd>不代表沒有。打給縣市政府經發局或建設處最準。</dd><dt>期限</dt><dd>{a("J0030152", "特定工廠登記辦法")}、{a("J0030153", "用地變更審查辦法")}、{a("J0030043", "工廠管理輔導法")}第 28-5 到 28-13 條。</dd><dt>查閱日</dt><dd>{day}。這是整理，不是法律意見，最後以縣市政府認定為準。</dd></dl><button type="button" class="x" data-close>知道了</button></dialog>"""
+    inf = f"""<dialog id="info"><h2>怎麼查的</h2><dl><dt>年費</dt><dd>納管中繳「納管輔導金」，有特登繳「營運管理金」，算法一樣。</dd><dt>減免</dt><dd>2026 年 5 月修法後，縣市可以自己提減免，經濟部核定就能做。這裡只放讀得到縣市政府原文的，斜線的是還沒看到核定公告。</dd><dt>先問縣府</dt><dd>不代表沒有減免，是我們還沒讀到官方公告。打給縣市政府經發局或建設處最準。</dd><dt>期限</dt><dd>{a("J0030152", "特定工廠登記辦法")}、{a("J0030153", "用地變更審查辦法")}、{a("J0030043", "工廠管理輔導法")}第 28-5 到 28-13 條。</dd><dt>查閱日</dt><dd>{day}。這是整理，不是法律意見，最後以縣市政府認定為準。</dd><dt>也做了</dt><dd><a href="https://binchang2026.github.io/zh.html">全部免費工具</a></dd></dl><button type="button" class="x" data-close>知道了</button></dialog>"""
     ft = f'<p class="ft">查閱日 {day}<button type="button" data-faq>常見問題</button><button type="button" data-info>怎麼查的</button><a class="rg" href="factory-registration.html">一般工廠登記</a><a href="https://opsprooflab.github.io/author.html" rel="author noopener">Bin Chang</a><button type="button" class="tk" data-talk>留話給我</button></p>'
-    data = json.dumps({'url': SITE + 'special-factory.html', 'day': day, 'one': CTY[one][2] if one else '', 'ym': x['ym'], 'k': {CTY[c][2]: [sm[c], sp[c]] for c in CTY}, 'n': {v[2]: v[1] for v in CTY.values()}, 'c': {CTY[c][2]: v for c, v in C.items()}}, ensure_ascii=False).replace('</', '<\\/')
+    data = json.dumps({'url': SITE + 'special-factory.html', 'day': day, 'one': CTY[one][2] if one else '', 'ym': x['ym'], 'k': {CTY[c][2]: [sm[c], sp[c]] for c in CTY}, 'n': {v[2]: v[1] for v in CTY.values()}, 'c': {CTY[c][2]: v for c, v in C.items()}, 'tel': {CTY[c][2]: v for c, v in F.get('tel', {}).items() if c not in C}}, ensure_ascii=False).replace('</', '<\\/')
     qa = ''.join(f'<details name="fq"{" open" if i == 0 else ""}><summary>{q}</summary><p>{t}</p></details>' for i, (q, t) in enumerate(Q))
     return head(title, desc, path, ld).replace(f'<link rel="stylesheet" href="style.css?v={VER}">', f'<link rel="stylesheet" href="style.css?v={VER}"><link rel="stylesheet" href="spec.css?v={VSP}">') + f"""<body class="spf" data-v="4"><header class="z1"><a class="bk" href="./">← 首頁</a><h1>{h1}</h1></header>
 <nav class="z2" aria-label="五個期限"><div class="beam" aria-hidden="true"></div>{st}</nav>
 <div class="tabs" role="tablist"><button type="button" data-t="4" class="on">縣市</button><button type="button" data-t="3">我的工廠</button><button type="button" data-t="5">怎麼做</button></div>
 <section class="z3"><div><h2>現在到哪一步</h2><div class="sfg"><button type="button" data-s="0">納管中</button><button type="button" data-s="1">有特登了</button></div></div><div><h2><label for="sa">廠地多大</label></h2><div class="sfa"><input id="sa" type="number" inputmode="decimal" min="1" step="any"><div class="sfg"><button type="button" data-u="坪">坪</button><button type="button" data-u="m">m²</button></div><span id="soth"></span></div><input id="sl2" type="range" min="10" max="700" step="10" aria-label="廠地坪數"></div><div id="sdw"><h2><label for="sd">改善計畫哪天核定</label></h2><input id="sd" type="date" min="2020-03-20" max="2030-03-19"><p id="sdo"></p></div><p class="sfy">原本一年<b id="sf">–</b>元</p></section>
-<section class="z4"><div class="sfh" role="status"><span class="nm" id="sn"></span><span class="am"><span id="sv"></span><i id="su">元</i></span><p><b id="so"></b><span id="sm"></span></p></div><div class="sfm" role="group" aria-label="選縣市">{tiles}</div><p class="sfk"><span><i class="ok"></i>有減免</span><span><i class="say"></i>市府宣布，先確認</span><span><i class="half"></i>減半，先確認</span><span><i></i>沒查到</span></p></section>
+<section class="z4"><div class="sfh" role="status"><span class="nm" id="sn"></span><span class="am"><span id="sv"></span><i id="su">元</i></span><p><b id="so"></b><span id="sm"></span></p></div><div class="sfm" role="group" aria-label="選縣市">{tiles}</div><p class="sfk"><span><i class="ok"></i>有減免</span><span><i class="say"></i>市府宣布，先確認</span>{'<span><i class="half"></i>減半，先確認</span>' if any(v["st"] == "half" for v in C.values()) else ""}<span><i></i>先問縣府</span></p></section>
 <section class="z5">{dets}<div class="sfn"><h2>有特登以後，不能做的事</h2><ul>{no}</ul></div><div class="sfb"><button type="button" class="hl" data-cal>加到行事曆</button><button type="button" data-cp>複製連結</button><button type="button" data-ask2>廠房要改、機台要排？留話給我</button></div></section>
 <footer class="z6">{ft}</footer>{inf}<dialog id="faq"><h2>常見問題</h2>{qa}<button type="button" class="x" data-close>知道了</button></dialog><p class="toast" role="status"></p>
-<script id="r" type="application/json">{data}</script><script src="spec.js?v={VSP}"></script><script src="talk.js?v=f9d486c8" data-site="radar"></script>{VC}</body></html>"""
+<script id="r" type="application/json">{data}</script><script src="spec.js?v={VSP}"></script><script src="talk.js?v=3defd1da" data-site="radar"></script>{VC}</body></html>"""
 
 VCN = hashlib.sha1(b''.join(open(f'src/{f}', 'rb').read() for f in ('count.css', 'count.js'))).hexdigest()[:8]
 def count(x):
@@ -269,6 +278,9 @@ def count(x):
 <section class="z3"><div class="ds2"><label>縣市<select id="dc">{opt(J['f'], '全台')}</select></label><label>行業<select id="dp">{opt([q[1] for q in J['p']], '全部行業')}</select></label></div><p class="bnn" aria-live="polite"><b id="bn">{x["total"]:,}</b><span id="bl">家登記工廠</span></p><div class="tpb"><h2 id="th">最多的 5 個縣市</h2><ol id="tp"></ol></div><ul id="fa"></ul></section>
 <section class="z4" id="box"><div class="bar"><h2><span id="hn"></span><span id="hw"></span></h2><div class="md"><button type="button" data-m="n" class="on">家數</button><button type="button" data-m="q">特別多</button></div><span data-b="FS"></span></div><canvas id="hm" tabindex="0" role="img" aria-label="各縣市各行業的工廠家數"></canvas></section>
 <section class="z5"><div id="cd"><h2>免費下載</h2><div class="dl">{dl}</div><p class="crd">寫明出處就能用。<button type="button" data-cite>複製出處</button></p><div class="fre">{"".join(f"<p><b>{q}</b><br>{a}</p>" for q, a in faq)}</div></div><div class="cta"><button type="button" class="go" data-send><span id="ask">跟 Bin 要工廠名單</span><span>→</span></button><a id="pg" href="./">看上個月的新工廠</a></div></section>
-<footer class="z6"><a data-b="PV" href="{"special-factory" if SPEC else "factory-registration"}.html">上一頁</a><span data-b="CP"></span><a data-b="NX" href="{CTY[C[0]][2]}.html">下一頁</a>{foot(x)}</footer>{info(x)}<p class="toast" role="status"></p><script>window.DT={json.dumps(J, ensure_ascii=False, separators=(",", ":"))}</script><script src="count.js?v={VCN}"></script><script src="talk.js?v=f9d486c8" data-site="radar"></script>{VC}</body></html>'''
+<footer class="z6"><a data-b="PV" href="{"special-factory" if SPEC else "factory-registration"}.html">上一頁</a><span data-b="CP"></span><a data-b="NX" href="{CTY[C[0]][2]}.html">下一頁</a>{foot(x)}</footer>{info(x)}<p class="toast" role="status"></p><script>window.DT={json.dumps(J, ensure_ascii=False, separators=(",", ":"))}</script><script src="count.js?v={VCN}"></script><script src="talk.js?v=3defd1da" data-site="radar"></script>{VC}</body></html>'''
 
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    main()
+    try: import pagesfeed; print('pages.xml', pagesfeed.make(OUT, SITE, '新工廠雷達：全部頁面'))
+    except Exception as e: print('pages.xml 沒產生', e)   # 少這個檔不影響網站上線
