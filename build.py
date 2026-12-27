@@ -38,9 +38,17 @@ def text(b):
         try: return b.decode(enc)
         except UnicodeDecodeError: pass
     return b.decode('utf-8', 'replace')
+# 2026-12-27：ida.gov.tw 開始擋 GitHub（403）。那邊只有一份小目錄，寫檔案放在哪；檔案本身在另一台政府主機。目錄讀不到，就用它上次寫的網址
+FILE = 'https://serv.gcis.nat.gov.tw/RDownLoad/Data/statistical/%E7%94%9F%E7%94%A2%E4%B8%AD%E5%B7%A5%E5%BB%A0%E6%B8%85%E5%86%8A.zip'
+def where():
+    import requests
+    try:
+        r = requests.get(INDEX, timeout=(12, 30), headers={'User-Agent': 'Mozilla/5.0 (compatible; new-factory-radar/1.0; open data)'}); r.raise_for_status()
+        return [x[-1] for x in csv.reader(io.StringIO(text(r.content))) if x and x[-1].startswith('http')][-1]
+    except Exception as e: print('目錄讀不到，用它上次寫的網址：', repr(e)[:160]); return FILE
 def load():
     if len(sys.argv) > 1: return text(open(sys.argv[1], 'rb').read()), '2026-12-21'
-    url = [r[-1] for r in csv.reader(io.StringIO(text(fetch(INDEX)))) if r and r[-1].startswith('http')][-1]
+    url = where()
     z = zipfile.ZipFile(io.BytesIO(fetch(url))); i = max(z.infolist(), key=lambda i: i.file_size)
     return text(z.read(i)), '%04d-%02d-%02d' % i.date_time[:3]
 def town(c, t):
