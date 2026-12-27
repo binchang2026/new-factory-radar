@@ -4,6 +4,9 @@
 
 **[打開雷達](https://binchang2026.github.io/new-factory-radar/)**
 
+## 給 AI 智能體和程式（For AI agents）
+[近 12 個月新登記工廠，JSON，免費、不用金鑰](https://binchang2026.github.io/new-factory-radar/api/v1/index.json) · [OpenAPI](https://binchang2026.github.io/new-factory-radar/api/v1/openapi.json)
+
 ## 開工廠、特定工廠的人先看
 [特定工廠年費減免](https://binchang2026.github.io/new-factory-radar/special-factory.html) · [工廠登記要不要辦](https://binchang2026.github.io/new-factory-radar/factory-registration.html) · [台灣有幾家工廠](https://binchang2026.github.io/new-factory-radar/factory-count.html)
 

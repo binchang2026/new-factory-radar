@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """新工廠雷達：抓官方「登記工廠名錄」，產生靜態網站到 _site/。
-只放工廠名稱、縣市區、行業、產品、核准日期。負責人與電話讀進來就丟掉。"""
+網頁只放工廠名稱、縣市區、行業、產品、核准日期；api/ 多一個公司統編。負責人與電話讀進來就丟掉。"""
 import csv, html, io, json, os, re, shutil, sys, time, zipfile
 from collections import Counter
 INDEX = 'https://www.ida.gov.tw/opendata/02/SDD6569.csv'
@@ -25,13 +25,13 @@ IND = {'25': ('金屬', '金屬製品', 'metal-products'), '29': ('機械', '機
 
 def fetch(url):
     import requests
-    for n in range(4):
+    for n in range(8):      # 官方網站有時早上連不上：最多等約 7 分鐘再放棄（12/27 排程失敗過一次）
         try:
             r = requests.get(url, timeout=(12, 120), headers={'User-Agent': 'Mozilla/5.0 (compatible; new-factory-radar/1.0; open data)'})
             if r.status_code == 200: return r.content
             err = r.status_code
         except Exception as e: err = e
-        time.sleep(5 * (n + 1))
+        time.sleep(15 * (n + 1))
     raise SystemExit(f'抓不到 {url}：{err}')
 def text(b):
     for enc in ('utf-8-sig', 'cp950', 'big5hkscs'):
@@ -58,12 +58,12 @@ def parts(s, n): return list(dict.fromkeys(re.findall(r'(\d{%d})([^\d]+?)(?=、\
 def parse(t):
     rows = list(csv.reader(io.StringIO(t))); h = [x.strip() for x in rows[0]]
     col = lambda k: next(i for i, x in enumerate(h) if k in x)
-    N, K, A, T, D, I, P = map(col, ('工廠名稱', '登記編號', '工廠地址', '市鎮鄉村里', '登記核准日期', '產業類別', '主要產品')); out = []
+    N, K, A, T, D, I, P, U = map(col, ('工廠名稱', '登記編號', '工廠地址', '市鎮鄉村里', '登記核准日期', '產業類別', '主要產品', '統一編號')); out = []
     for r in rows[1:]:
         if len(r) < len(h): continue
         d = r[D].strip(); a = (r[T] or r[A]).strip(); a = a if a[:3] in CTY else re.sub('^.*?科學園區', '', r[A].strip()); c = a[:3]
         if not re.fullmatch(r'\d{7}', d) or c not in CTY: continue
-        out.append({'n': re.sub(r'\s+', '', r[N]), 'c': c, 't': town(c, a), 'd': f'{int(d[:3]) + 1911}-{d[3:5]}-{d[5:]}', 's': int(r[K].strip().upper().startswith('S')), 'i': list(dict.fromkeys(x for x, _ in parts(r[I], 2) if x in IND)), 'p': list(dict.fromkeys(y.strip() for _, y in parts(r[P], 3)))})
+        out.append({'n': re.sub(r'\s+', '', r[N]), 'c': c, 't': town(c, a), 'd': f'{int(d[:3]) + 1911}-{d[3:5]}-{d[5:]}', 's': int(r[K].strip().upper().startswith('S')), 'u': r[U].strip() if re.fullmatch(r'(?!0{8})\d{8}', r[U].strip()) else '', 'i': list(dict.fromkeys(x for x, _ in parts(r[I], 2) if x in IND)), 'p': list(dict.fromkeys(y.strip() for _, y in parts(r[P], 3)))})
     return out, len(rows) - 1
 
 import hashlib
@@ -102,10 +102,12 @@ def main():
     assert sum(mc.values()) == len(year)
     open(f'{OUT}/data/new-factories-by-county.csv', 'w', encoding='utf-8').write(csvf('月份,縣市,新登記,補登記', [(q, c, mc[(q, c, 0)], mc[(q, c, 1)]) for q in months for g in GROUPS for c in g[2]]))
     open(f'{OUT}/data/new-factories-by-industry.csv', 'w', encoding='utf-8').write(csvf('月份,行業代碼,行業,新登記,補登記', [(q, i, IND[i][1], mi[(q, i, 0)], mi[(q, i, 1)]) for q in months for i in ctx['inds']]))
+    try: import api; print('api', api.make(OUT, SITE, year, months, fdate, IND))      # 給 AI 智能體讀的 JSON；壞掉不影響網站上線
+    except Exception as e: shutil.rmtree(f'{OUT}/api', ignore_errors=True); print('api 沒產生', repr(e)[:300])
     open(f'{OUT}/feed.xml', 'w', encoding='utf-8').write(feed(months, year, fdate))
     open(f'{OUT}/factory-count.html', 'w', encoding='utf-8').write(count(ctx)); urls.insert(3, 'factory-count.html')
     open(f'{OUT}/sitemap.xml', 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{SITE}{u}</loc><lastmod>{lm(fdate)}</lastmod></url>' for u in urls) + '</urlset>\n')
-    open(f'{OUT}/llms.txt', 'w', encoding='utf-8').write(f'# 新工廠雷達\n\n> {ctx["ym"]}全台新登記工廠 {len(new)} 家，另有原有工廠補登記 {len(now) - len(new)} 家。依縣市與行業列出名單，每月更新。資料來源：經濟部產業發展署登記工廠名錄，檔案日期 {fdate}。\n\n- [工廠登記要不要辦：坪數與馬力試算、機器配置圖線上畫]({SITE}factory-registration.html)\n' + (f'- [特定工廠年費減免與期限：各縣市營運管理金、納管輔導金]({SITE}special-factory.html)\n' if SPEC else '') + f'- [台灣有幾家工廠：各縣市 × 各行業，可下載]({SITE}factory-count.html)\n' + '\n'.join(f'- [{(CTY[k][1] if a == "c" else IND[k][1])}新工廠名單]({SITE}{slug(a, k)})' for a, k in order) + '\n')
+    open(f'{OUT}/llms.txt', 'w', encoding='utf-8').write(f'# 新工廠雷達\n\n> {ctx["ym"]}全台新登記工廠 {len(new)} 家，另有原有工廠補登記 {len(now) - len(new)} 家。依縣市與行業列出名單，每月更新。資料來源：經濟部產業發展署登記工廠名錄，檔案日期 {fdate}。\n\n## For agents and scripts\n- [Factories registered in the last 12 months, by month: free JSON, no key. Start here]({SITE}api/v1/index.json)\n- [OpenAPI 3.1 description]({SITE}api/v1/openapi.json)\n- [Look up a Taiwan company by tax ID: JSON](https://binchang2026.github.io/taiwan-factory-check/api/v1/index.json)\n\n## Pages\n- [工廠登記要不要辦：坪數與馬力試算、機器配置圖線上畫]({SITE}factory-registration.html)\n' + (f'- [特定工廠年費減免與期限：各縣市營運管理金、納管輔導金]({SITE}special-factory.html)\n' if SPEC else '') + f'- [台灣有幾家工廠：各縣市 × 各行業，可下載]({SITE}factory-count.html)\n' + '\n'.join(f'- [{(CTY[k][1] if a == "c" else IND[k][1])}新工廠名單]({SITE}{slug(a, k)})' for a, k in order) + '\n')
     meta = {'month': M, 'new': len(new), 'resubmitted': len(now) - len(new), 'file_date': fdate, 'total': total, 'by_county': {CTY[c][2]: n for c, n in cc.most_common()}, 'by_industry': {i: n for i, n in ic.most_common()}}
     open(f'{OUT}/{KEY}.txt', 'w').write(KEY)
     json.dump(meta, open('latest.json', 'w'), ensure_ascii=False, indent=1); shutil.copy('latest.json', OUT); print(meta)
