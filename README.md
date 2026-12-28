@@ -4,6 +4,14 @@
 
 **[打開雷達](https://binchang2026.github.io/new-factory-radar/)**
 
+要某個縣市、某個行業的名單，或想問開工廠的事：打開網頁按「**留話給我**」，寫你要什麼、怎麼聯絡你。
+
+## 可以直接引用的數字（Numbers you can quote）
+來源：經濟部登記工廠名錄，2026 年 12 月 21 日的檔。
+- 2026 年 11 月，全台灣新登記 **336** 家工廠；另外有 **153** 家是舊工廠補登記（特定工廠）。
+- In November 2026, **336** new factories were registered in Taiwan. Another **153** were older factories that registered late.
+- 只算到檔案那一天還在營業的工廠，所以會和政府統計月報差一點。Counts factories still in operation on the file date, so it can differ a little from the ministry's monthly report.
+
 ## 給 AI 智能體和程式（For AI agents）
 [近 12 個月新登記工廠，JSON，免費、不用金鑰](https://binchang2026.github.io/new-factory-radar/api/v1/index.json) · [OpenAPI](https://binchang2026.github.io/new-factory-radar/api/v1/openapi.json)
 
