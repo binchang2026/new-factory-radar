@@ -4,7 +4,30 @@
 
 **[打開雷達](https://binchang2026.github.io/new-factory-radar/)**
 
-要某個縣市、某個行業的名單，或想問開工廠的事：打開網頁按「**留話給我**」，寫你要什麼、怎麼聯絡你。
+要某個縣市、某個行業的名單，或想問開工廠的事：**[留話給 Bin](https://binchang2026.github.io/new-factory-radar/#ask-gh)**，寫你要什麼、怎麼聯絡你。免費，不用帳號。
+
+**先看這篇：** [特定工廠年費 115 年度要繳嗎？各縣市減免和金額](guides/特定工廠年費-115年度要繳嗎-各縣市減免.md)
+
+## 上個月哪裡最多
+| 縣市 | 2026 年 11 月新登記幾家 |
+|---|---|
+| [新北市](https://binchang2026.github.io/new-factory-radar/new-taipei.html) | 87 |
+| [桃園市](https://binchang2026.github.io/new-factory-radar/taoyuan.html) | 84 |
+| [台中市](https://binchang2026.github.io/new-factory-radar/taichung.html) | 43 |
+| [彰化縣](https://binchang2026.github.io/new-factory-radar/changhua.html) | 31 |
+| [台南市](https://binchang2026.github.io/new-factory-radar/tainan.html) | 23 |
+| [高雄市](https://binchang2026.github.io/new-factory-radar/kaohsiung.html) | 17 |
+| 其他縣市 | 51 |
+
+每一家看得到這些（舉三家）：
+
+| 登記日 | 工廠 | 在哪 | 做什麼 |
+|---|---|---|---|
+| 2026-11-30 | 豪駿金屬有限公司工廠 | 彰化縣彰化市 | 金屬刀具、手工具及模具、其他金屬製品 |
+| 2026-11-30 | 維昕工業有限公司 | 桃園市龍潭區 | 成衣 |
+| 2026-11-30 | 禾石興業有限公司 | 台中市大肚區 | 金屬結構及建築組件 |
+
+全部 336 家：[打開雷達](https://binchang2026.github.io/new-factory-radar/)。最新月份以網頁為準，這張表寫的是 11 月。要每個月收到某縣市、某行業的名單：**[留話給 Bin](https://binchang2026.github.io/new-factory-radar/#ask-gh)**。
 
 ## 可以直接引用的數字（Numbers you can quote）
 來源：經濟部登記工廠名錄，2026 年 12 月 21 日的檔。
