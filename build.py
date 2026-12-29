@@ -162,7 +162,7 @@ def home(x):
     return head(title, desc, '', ld) + f'''<body class="home"><header class="hd"><p class="bd">新工廠雷達</p><h1><span>{x['ym']}，全台多了</span><b class="num" data-n="{n}">{n}</b><span>家新登記工廠</span></h1><p class="ld">賣設備、跑物流、蓋廠房，先看新工廠開在哪。<br><a href="factory-registration.html"><b>自己要開工廠？先看要不要辦登記 →</b></a>{SPEC and "<br>" or ""}{SL("<b>特定工廠年費，115 年度免繳？ →</b>")}<br><a href="factory-count.html"><b>全台有幾家工廠？各縣市、各行業 →</b></a>{XD and f'<br class="xl"><a class="xl" href="{XP}"><b>報關、貨代看這裡：新進出口商 {len(XD["rows"]):,} 家 →</b></a>' or ""}</p></header>
 <nav class="ich" aria-label="依行業看"><p>依行業看</p><div>{chips}</div></nav>
 <main class="map"><div class="mp" role="group" aria-label="點縣市看名單">{lots}</div><p class="tip">點一個縣市</p></main>
-<section class="pn" id="pn" aria-live="polite"></section><footer>{foot(x)}</footer>{info(x, hq(x))}
+<section class="pn" id="pn" aria-live="polite"></section><footer>{foot(x)}<p class="cb" style="margin:0;color:#3c3104;font-size:12px;line-height:1.5"><a class="cbx" href="mailto:b2blinktw@gmail.com?subject=%E6%83%B3%E8%AB%87%E5%90%88%E4%BD%9C%EF%BC%8F%E6%A5%AD%E9%85%8D%EF%BC%8F%E8%B4%8A%E5%8A%A9&amp;body=%E6%88%91%E6%98%AF%E8%AA%B0%EF%BC%9A%0A%E6%83%B3%E6%8E%A8%E4%BB%80%E9%BA%BC%EF%BC%9A%0A%E5%B8%8C%E6%9C%9B%E4%BB%80%E9%BA%BC%E6%99%82%E5%80%99%EF%BC%9A" title="請寫你是誰、想推什麼、希望什麼時候。" style="color:inherit">想談合作、業配、贊助：b2blinktw@gmail.com</a></p></footer>{info(x, hq(x))}
 <script id="d" type="application/json">{json.dumps({'m': x['m'], 'best': CTY[best][2], 'c': data}, ensure_ascii=False).replace('</', '<\\/')}</script><script src="app.js?v={VER}"></script><script src="talk.js?v=4b403aa3" data-site="radar"></script>{VC}</body></html>'''
 
 def page(x, a, k, prev, nxt):
