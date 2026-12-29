@@ -114,3 +114,6 @@ dialog{padding:14px 18px}dialog h2{font-size:17px;margin-bottom:5px}dialog dl{fo
 @media (max-width:899px) and (orientation:landscape){[data-axis=e] .z1 h1{font-size:11px}[data-axis=e] .z1 h1 b{font-size:15px;margin:0 2px}[data-axis=e] .bk{padding-left:5px;padding-right:5px}}
 @media (min-width:900px) and (max-width:1160px){.home .ld{font-size:13px;line-height:1.32;margin-top:5px}[data-axis=e] [data-k=FS] span{display:none}}
 @media (min-width:900px) and (max-width:1160px) and (max-height:720px){.home .ld{display:none}}
+
+/* 說明視窗比畫面長時，「知道了」一直看得到（2026-12-28） */
+@media (max-width:899px),(max-height:719px){#info>.x{position:sticky;bottom:0;display:block;width:100%;box-shadow:0 0 0 8px #fff,0 22px 0 8px #fff}}
