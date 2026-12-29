@@ -343,5 +343,7 @@ def count(x):
 
 if __name__ == '__main__':
     main()
+    try: import readme; print('README', readme.make(OUT, 'radar'))      # 說明檔第一屏的數字跟著資料換；壞掉不影響上線
+    except Exception as e: print('README left alone:', repr(e)[:200])
     try: import pagesfeed; print('pages.xml', pagesfeed.make(OUT, SITE, '新工廠雷達：全部頁面'))
     except Exception as e: print('pages.xml 沒產生', e)   # 少這個檔不影響網站上線

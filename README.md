@@ -8,6 +8,7 @@
 
 **先看這篇：** [特定工廠年費 115 年度要繳嗎？各縣市減免和金額](guides/特定工廠年費-115年度要繳嗎-各縣市減免.md)
 
+<!-- auto -->
 ## 上個月哪裡最多
 | 縣市 | 2026 年 11 月新登記幾家 |
 |---|---|
@@ -23,16 +24,17 @@
 
 | 登記日 | 工廠 | 在哪 | 做什麼 |
 |---|---|---|---|
+| 2026-11-30 | 雙鴻科技股份有限公司營運總部附廠 | 新北市五股區 | 其他電子零組件、電腦及其週邊設備 |
 | 2026-11-30 | 豪駿金屬有限公司工廠 | 彰化縣彰化市 | 金屬刀具、手工具及模具、其他金屬製品 |
 | 2026-11-30 | 維昕工業有限公司 | 桃園市龍潭區 | 成衣 |
-| 2026-11-30 | 禾石興業有限公司 | 台中市大肚區 | 金屬結構及建築組件 |
 
-全部 336 家：[打開雷達](https://binchang2026.github.io/new-factory-radar/)。最新月份以網頁為準，這張表寫的是 11 月。要每個月收到某縣市、某行業的名單：**[留話給 Bin](https://binchang2026.github.io/new-factory-radar/#ask-gh)**。
+全部 336 家：[打開雷達](https://binchang2026.github.io/new-factory-radar/)。要每個月收到某縣市、某行業的名單：**[留話給 Bin](https://binchang2026.github.io/new-factory-radar/#ask-gh)**。
 
 ## 可以直接引用的數字（Numbers you can quote）
 來源：經濟部登記工廠名錄，2026 年 12 月 21 日的檔。
 - 2026 年 11 月，全台灣新登記 **336** 家工廠；另外有 **153** 家是舊工廠補登記（特定工廠）。
 - In November 2026, **336** new factories were registered in Taiwan. Another **153** were older factories that registered late.
+<!-- /auto -->
 - 只算到檔案那一天還在營業的工廠，所以會和政府統計月報差一點。Counts factories still in operation on the file date, so it can differ a little from the ministry's monthly report.
 
 ## 給 AI 智能體和程式（For AI agents）
