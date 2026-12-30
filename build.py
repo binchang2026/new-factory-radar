@@ -5,7 +5,7 @@ import csv, gzip, html, io, json, os, re, shutil, sys, time, zipfile
 from collections import Counter
 INDEX = 'https://www.ida.gov.tw/opendata/02/SDD6569.csv'
 SITE = 'https://binchang2026.github.io/new-factory-radar/'
-PAGES_DAY = '2026-12-29'      # 版面或文字最後一次改的日子；改了頁面就改這裡。網站地圖的更新日＝資料日期和這個日子取晚的，不會寫到未來
+PAGES_DAY = '2026-12-30'      # 版面或文字最後一次改的日子；改了頁面就改這裡。網站地圖的更新日＝資料日期和這個日子取晚的，不會寫到未來
 def lm(d): return max(d, min(PAGES_DAY, time.strftime('%Y-%m-%d', time.gmtime(time.time() + 28800))))
 OUT = '_site'
 E = lambda s: html.escape(str(s), quote=True)
@@ -117,7 +117,7 @@ def main():
     open(f'{OUT}/{KEY}.txt', 'w').write(KEY)
     json.dump(meta, open('latest.json', 'w'), ensure_ascii=False, indent=1); shutil.copy('latest.json', OUT); print(meta)
 
-VC = "<script>(function(){try{var S='newfactory',q=location.search;if(/[?&]nt=1/.test(q))localStorage.setItem('vc-nt','1');if(localStorage.getItem('vc-nt'))return;var d=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}),k='vc-'+S+'-'+d;if(localStorage.getItem(k))return;localStorage.setItem(k,'1');fetch('https://script.google.com/macros/s/AKfycbwaaGDeiywcLvpfQLHhl3dVi9zabM7cCq-796dW2G9WqoSPL6oQMo26179zSe8xPeps/exec',{method:'POST',mode:'no-cors',keepalive:true,body:JSON.stringify({s:S})}).catch(function(){})}catch(e){}})()</script>"
+VC = "<script>(()=>{try{const L=localStorage,q=location;if(/[?&]nt=1/.test(q.search))L.setItem('vc-nt','1');if(/[?&]embed=1/.test(q.search)||L.getItem('vc-nt')||navigator.webdriver||!/\\.github\\.io$/.test(q.hostname)||/bot|crawl|spider|headless|lighthouse|preview/i.test(navigator.userAgent))return;const S='newfactory',hit=n=>{try{const k='vc-'+n+'-'+new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});if(L.getItem(k))return;L.setItem(k,'1');fetch('https://script.google.com/macros/s/AKfycbwaaGDeiywcLvpfQLHhl3dVi9zabM7cCq-796dW2G9WqoSPL6oQMo26179zSe8xPeps/exec',{method:'POST',mode:'no-cors',keepalive:true,body:JSON.stringify({s:n})}).catch(()=>{})}catch(e){}};const F=document.referrer.split('/').slice(0,3).join('/'),W=[['li',/linkedin\\.|lnkd\\.in/],['ai',/chatgpt\\.com|openai\\.com|perplexity\\.ai|claude\\.ai|gemini\\.google|copilot\\.|(^https?:\\/\\/|\\.)(grok\\.com|x\\.ai)$|deepseek\\.com/],['gg',/^https?:\\/\\/(www\\.)?google\\.[a-z.]+$|googlequicksearchbox/],['bing',/(^https?:\\/\\/|\\.)(bing|duckduckgo|yahoo|ecosia)\\./],['gh',/(^https?:\\/\\/|\\.)github\\.com$/],['web',/./]].find(w=>w[1].test(F));hit(S);if(/[?&]utm_source=(chatgpt|openai|perplexity|copilot)/i.test(q.search))hit(S+'-ai');else if(F&&F!==q.origin&&W)hit(S+'-'+W[0]);const T=e=>e.target&&e.target.closest?e.target:0,M=t=>t.closest('#talk'),use=e=>{const t=T(e);if(e.isTrusted&&t&&!M(t)&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))hit(S+'-use')};addEventListener('change',use,true);addEventListener('paste',use,true);addEventListener('drop',e=>{if(e.isTrusted&&e.dataTransfer&&e.dataTransfer.files.length)hit(S+'-use')},true);addEventListener('focusin',e=>{const t=T(e);if(t&&M(t))hit(S+'-ask')},true)}catch(e){}})();</script>"
 KEY = '4d90ab3c71e84f52b6087e21c9f3da58'
 def head(title, desc, path, ld):
     return f'''<!DOCTYPE html>
@@ -269,7 +269,7 @@ def spec(x, one=None):
     nm = lambda c: CTY[c][1]; a = lambda code, t: f'<a href="{LAW}{code}" rel="noopener" target="_blank">{t}</a>'
     title = '特定工廠年費 115 年度要繳嗎？營運管理金、納管輔導金試算｜新工廠雷達'
     desc = f'填廠地大小，看特定工廠營運管理金、納管輔導金（雙金）一年多少錢，農地上的納管工廠也看這裡。{"、".join(ok)} 115 年度免收，{"、".join(say)}宣布或提報免繳，先問再繳。再看改善計畫、特定工廠登記要附的文件、用地計畫還剩幾天。查閱日 {day}。'
-    Q = [('特定工廠營運管理金，2026 年要繳嗎？', f'看縣市。{day} 查，{"、".join(ok)}公告免收；{"、".join(say)}宣布或提報免繳，核定了沒要先確認。其他縣市先打去問再繳；沒有減免，就在 2027 年 3 月 19 日前照原本的金額繳。'),
+    Q = [('特定工廠營運管理金，115 年度要繳嗎？', f'看縣市。{day} 查，{"、".join(ok)}公告免收；{"、".join(say)}宣布或提報免繳，核定了沒要先確認。其他縣市先打去問再繳；沒有減免，就在 2027 年 3 月 19 日前照原本的金額繳。'),
          ('營運管理金、納管輔導金一年多少錢？', '兩種算法一樣，看廠地面積：300 平方公尺（約 90.8 坪）以內 2 萬元，超過的每 100 平方公尺加 5,000 元，不足 100 也算 100，一年最多 10 萬元。'),
          ('已經繳了 115 年度的錢，可以退嗎？', '看縣市。新北市會轉抵 116 年度，要退錢的在 2027 年 3 月 19 日前申請。彰化縣會保留，抵下一年度。台中市宣布，經濟部核定後可以退，也可以留抵 116 年度。其他縣市先打去問。'),
          ('特定工廠登記最晚什麼時候要拿到？', '2030 年 3 月 19 日。到那天還沒拿到，改善計畫的核定就失效。'),
@@ -280,15 +280,15 @@ def spec(x, one=None):
     h1 = '特定工廠年費，115 年度要繳嗎？'
     if one in TL:
         v = TL[one]; N = nm(one); ph = v['n'] + (f' 轉 {v["x"]}' if v.get('x') else ''); h1 = f'{N}特定工廠：115 年度要繳嗎？'
-        title = f'{N}特定工廠營運管理金、納管輔導金：2026 年要繳嗎？先問再繳｜新工廠雷達'
+        title = f'{N}特定工廠營運管理金、納管輔導金：115 年度要繳嗎？先問再繳｜新工廠雷達'
         desc = f'2026 年修法後，縣市可以減免特定工廠年費，{N}的先問再繳。沒有減免時，廠地 300 平方公尺以內一年 2 萬元，最多 10 萬元，2027 年 3 月 19 日前繳。先打{v["t"]} {ph}，問 115 年度的減免核定了沒。過去 12 個月{N}至少 {sp[one]} 家拿到特定工廠登記。查閱日 {day}。'
-        Q = [(f'{N}特定工廠營運管理金，2026 年要繳嗎？', f'先問再繳。到 {day} 為止，我們還沒讀到{N}的官方減免公告，不代表沒有。打{v["t"]} {ph}，問 115 年度的減免經濟部核定了沒。沒有減免，就在 2027 年 3 月 19 日前照原本的金額繳。'), Q[1],
+        Q = [(f'{N}特定工廠營運管理金，115 年度要繳嗎？', f'先問再繳。到 {day} 為止，我們還沒讀到{N}的官方減免公告，不代表沒有。打{v["t"]} {ph}，問 115 年度的減免經濟部核定了沒。沒有減免，就在 2027 年 3 月 19 日前照原本的金額繳。'), Q[1],
              (f'{N}有多少家拿到特定工廠登記？', f'照經濟部登記工廠名錄（{x["fdate"]}），{x["ym"]}有 {sm[one]} 家，過去 12 個月至少 {sp[one]} 家。名錄只列還在生產的，所以寫至少。')] + Q[3:5] + Q[6:8]
     elif one:
         v = {**C[one]}; N = nm(one); v['t'] = {'say': v.get('h') or ('縣府' if N.endswith('縣') else '市府') + '宣布免繳', 'half': '縣府宣布減半'}.get(v['st'], v['t']); h1 = f'{N}特定工廠年費：{v["t"] if v["st"] in ("say", "half") else "115 年度" + v["t"]}'
-        title = f'{N}特定工廠營運管理金、納管輔導金 2026 年{v["t"]}：已經繳的怎麼辦｜新工廠雷達'
+        title = f'{N}特定工廠營運管理金、納管輔導金 115 年度{v["t"]}：已經繳的怎麼辦｜新工廠雷達'
         desc = f'{N}特定工廠和納管工廠 115 年度年費，{v["t"]}。{v["how"]}{v["paid"]}過去 12 個月{N}至少 {sp[one]} 家拿到特定工廠登記。查閱日 {day}。'
-        Q = [(f'{N}特定工廠營運管理金，2026 年要繳嗎？', f'{v["t"]}。{v["how"]}出處：{v["src"]}。'), (f'{N}已經繳了 115 年度的錢，怎麼辦？', v['paid']),
+        Q = [(f'{N}特定工廠營運管理金，115 年度要繳嗎？', f'{v["t"]}。{v["how"]}出處：{v["src"]}。'), (f'{N}已經繳了 115 年度的錢，怎麼辦？', v['paid']),
              (f'{N}有多少家拿到特定工廠登記？', f'照經濟部登記工廠名錄（{x["fdate"]}），{x["ym"]}有 {sm[one]} 家，過去 12 個月至少 {sp[one]} 家。名錄只列還在生產的，所以寫至少。')] + Q[1:2] + Q[3:5] + Q[6:8]
     bc = [{'@type': 'ListItem', 'position': 1, 'name': '新工廠雷達', 'item': SITE}, {'@type': 'ListItem', 'position': 2, 'name': '特定工廠年費與期限', 'item': SITE + 'special-factory.html'}] + ([{'@type': 'ListItem', 'position': 3, 'name': nm(one), 'item': SITE + path}] if one else [])
     ld = {'@context': 'https://schema.org', '@graph': [{'@type': 'BreadcrumbList', 'itemListElement': bc},
