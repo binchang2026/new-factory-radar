@@ -14,7 +14,7 @@ const H1=$('h1').textContent,m2=()=>S.u==='m'?S.a:S.a*SPING;
 const dates=()=>{const f=sfix(S.d);return[['2027-03-19'],[S.s?null:f&&f.end],[S.s?null:'2030-03-19'],['2032-03-19'],['2040-03-19']].map(x=>x[0])};
 function draw(){const F=sfee(m2()),n=D.n[S.c],x=D.c[S.c],h0=!x&&(D.tel||{})[S.c],pay=!x?F:x.st==='half'?F/2:x.st==='cut'?null:0;
  $('#sn').textContent=n;$('#sv').textContent=pay==null?'有減免':n0(pay);$('#su').hidden=pay==null;$('#so').textContent=x?`原本一年 ${n0(F)} 元`:h0?'沒減免就繳這些':'先問縣府，沒減免就繳這個數';
- B.dataset.k=x?x.st:'no';if(D.one)$('h1').textContent=S.c===D.one?H1:'特定工廠年費，115 年度要繳嗎？';$('#sm').textContent=x?(x.st==='say'||x.st==='half'?'先打電話確認再照這個算':x.st==='cut'?'減幾成先問縣府':'115 年度，到 2027-03-19'):h0?'':'打給經發局或建設處，問一句最準';
+ B.dataset.k=x?x.st:'no';if(D.one)$('h1').textContent=S.c===D.one?H1:'特定工廠年費，115 年度要繳嗎？';$('#sm').textContent=x?(x.st==='say'?'先打電話確認再照這個算':x.st==='half'?'先打電話確認':x.st==='cut'?'減幾成先問縣府':'115 年度，到 2027-03-19'):h0?'':'打給經發局或建設處，問一句最準';
  if(h0){const l=el('a','tn',h0.n);l.href='tel:'+h0.n.replace(/-/g,'')+(h0.x?','+h0.x:'');$('#sm').append('先打 ',l)}
  $$('.sfc').forEach(b=>{const o=b.dataset.c===S.c;b.classList.toggle('on',o);o?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')});$$('[data-s]').forEach(b=>b.classList.toggle('on',+b.dataset.s===S.s));$$('[data-u]').forEach(b=>b.classList.toggle('on',b.dataset.u===S.u));
  const a=$('#sa');if(document.activeElement!==a)a.value=Math.round(S.a*10)/10;$('#sl2').value=Math.min(700,m2()/SPING);$('#soth').textContent=S.u==='m'?`＝ ${n0(S.a/SPING)} 坪`:`＝ ${n0(S.a*SPING)} m²`;$('#sf').textContent=n0(F);$('#sdw').hidden=!!S.s;if(document.activeElement!==$('#sd'))$('#sd').value=S.d;const f=sfix(S.d);$('#sdo').textContent=f?`${f.end} 前要做完；要展延，${f.ask} 之前送`:'填了就算出哪天要做完';

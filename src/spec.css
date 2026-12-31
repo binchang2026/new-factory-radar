@@ -47,3 +47,5 @@
 /* 手機直拿：先問縣府的，說明和電話排在金額下面 */
 @media (max-width:600px) and (orientation:portrait){[data-k=no] .sfh{flex-wrap:wrap;gap:3px 14px}[data-k=no] .sfh p{flex-basis:100%;display:flex;flex-wrap:wrap;gap:0 12px;font-size:13.5px}}
 @media (max-width:899px) and (orientation:portrait) and (max-height:600px){.sfn{display:none}}
+@media (max-width:379px) and (orientation:portrait){.sfk{gap:3px 8px;font-size:12px}.sfk span{gap:4px}.sfk i{width:13px;height:13px}}
+@media (max-width:339px){[data-k=half] .sfh{gap:8px;padding:8px}[data-k=half] .sfh .am{font-size:34px}[data-k=half] .sfh .am span{font-size:34px}[data-k=half] .sfh .nm{font-size:15px}[data-k=half] .sfh p{font-size:12px}}
