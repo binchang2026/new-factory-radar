@@ -5,7 +5,7 @@ import csv, gzip, html, io, json, os, re, shutil, sys, time, zipfile
 from collections import Counter
 INDEX = 'https://www.ida.gov.tw/opendata/02/SDD6569.csv'
 SITE = 'https://binchang2026.github.io/new-factory-radar/'
-PAGES_DAY = '2026-12-31'      # 版面或文字最後一次改的日子；改了頁面就改這裡。網站地圖的更新日＝資料日期和這個日子取晚的，不會寫到未來
+PAGES_DAY = '2027-01-01'      # 版面或文字最後一次改的日子；改了頁面就改這裡。網站地圖的更新日＝資料日期和這個日子取晚的，不會寫到未來
 def lm(d): return max(d, min(PAGES_DAY, time.strftime('%Y-%m-%d', time.gmtime(time.time() + 28800))))
 OUT = '_site'
 E = lambda s: html.escape(str(s), quote=True)
@@ -30,6 +30,7 @@ def fetch(url):
             r = requests.get(url, timeout=(12, 120), headers={'User-Agent': 'Mozilla/5.0 (compatible; new-factory-radar/1.0; open data)'})
             if r.status_code == 200: return r.content
             err = r.status_code
+            if err in (401, 403, 404, 410): break      # 12/31：對方明白說不給，再等也一樣。以前每次白等 9 分鐘才上線
         except Exception as e: err = e
         time.sleep(15 * (n + 1))
     raise SystemExit(f'抓不到 {url}：{err}')
@@ -163,7 +164,7 @@ def home(x):
 <nav class="ich" aria-label="依行業看"><p>依行業看</p><div>{chips}</div></nav>
 <main class="map"><div class="mp" role="group" aria-label="點縣市看名單">{lots}</div><p class="tip">點一個縣市</p></main>
 <section class="pn" id="pn" aria-live="polite"></section><footer>{foot(x)}<p class="cb" style="margin:0;color:#3c3104;font-size:12px;line-height:1.5"><a class="cbx" href="mailto:b2blinktw@gmail.com?subject=%E6%83%B3%E8%AB%87%E5%90%88%E4%BD%9C%EF%BC%8F%E6%A5%AD%E9%85%8D%EF%BC%8F%E8%B4%8A%E5%8A%A9&amp;body=%E6%88%91%E6%98%AF%E8%AA%B0%EF%BC%9A%0A%E6%83%B3%E6%8E%A8%E4%BB%80%E9%BA%BC%EF%BC%9A%0A%E5%B8%8C%E6%9C%9B%E4%BB%80%E9%BA%BC%E6%99%82%E5%80%99%EF%BC%9A" title="請寫你是誰、想推什麼、希望什麼時候。" style="color:inherit">想談合作、業配、贊助：b2blinktw@gmail.com</a></p></footer>{info(x, hq(x))}
-<script id="d" type="application/json">{json.dumps({'m': x['m'], 'best': CTY[best][2], 'c': data}, ensure_ascii=False).replace('</', '<\\/')}</script><script src="app.js?v={VER}"></script><script src="talk.js?v=4b403aa3" data-site="radar"></script>{VC}</body></html>'''
+<script id="d" type="application/json">{json.dumps({'m': x['m'], 'best': CTY[best][2], 'c': data}, ensure_ascii=False).replace('</', '<\\/')}</script><script src="app.js?v={VER}"></script><script src="talk.js?v=d039fc2d" data-site="radar"></script>{VC}</body></html>'''
 
 def page(x, a, k, prev, nxt):
     name, slug = (CTY[k][1], CTY[k][2]) if a == 'c' else (IND[k][1].split('（')[0], IND[k][2]); full = name if a == 'c' else IND[k][1]
@@ -186,7 +187,7 @@ def page(x, a, k, prev, nxt):
 <section class="z3"><h2>{'哪種工廠' if a == 'c' else '在哪個縣市'}</h2><ul class="fl"><li><button type="button" data-f="" class="on"><span>全部</span><b></b><i></i></button></li>{side}</ul><div class="pg"></div></section>
 <section class="z4" id="box"><div class="bar"><div class="ty"><button type="button" data-s="0"><i class="sq"></i>新登記<b></b></button><button type="button" data-s="1"><i class="ci"></i>補登記<b></b></button></div><div class="pg"></div><span data-b="FS"></span></div><h2 class="sr">{name}新工廠名單</h2>{f'<p class="ex">{x["m"]} 月家數少，連同前幾個月一起列。</p>' if ext else ''}<ol class="rows">{li}</ol><p class="no" hidden>這個條件沒有工廠。</p></section>
 <section class="z5"><div class="dt"></div><div class="tr" data-t='{json.dumps(tr)}' data-m='{json.dumps(x["months"])}'><h2>近 12 個月</h2><div class="bs"></div></div></section>
-<footer class="z6"><a data-b="PV" href="{prev}">上一頁</a><span data-b="CP"></span><a data-b="NX" href="{nxt}">下一頁</a>{foot(x)}</footer>{info(x)}<p class="toast" role="status"></p><script src="app.js?v={VER}"></script><script src="talk.js?v=4b403aa3" data-site="radar"></script>{VC}</body></html>'''
+<footer class="z6"><a data-b="PV" href="{prev}">上一頁</a><span data-b="CP"></span><a data-b="NX" href="{nxt}">下一頁</a>{foot(x)}</footer>{info(x)}<p class="toast" role="status"></p><script src="app.js?v={VER}"></script><script src="talk.js?v=d039fc2d" data-site="radar"></script>{VC}</body></html>'''
 # 新登記進出口廠商：資料是國際貿易署的出進口廠商登記，由 Factory Check 每週整理成 JSON（只有公司名、統編、縣市、登記日），這裡直接讀。讀不到就沒有這一頁，也不會出現連結
 XP = 'new-exporters.html'; XD = {}
 def exporters_load():
@@ -223,7 +224,7 @@ def exporters(x, nxt):
 <section class="z3"><h2>在哪個縣市</h2><ul class="fl"><li><button type="button" data-f="" class="on"><span>全部</span><b></b><i></i></button></li>{side}</ul><div class="pg"></div></section>
 <section class="z4" id="box"><div class="bar"><div class="ty"><button type="button" data-s="0"><i class="sq"></i>沒工廠<b></b></button><button type="button" data-s="1"><i class="ci"></i>有工廠<b></b></button></div><div class="pg"></div><span data-b="FS"></span></div><h2 class="sr">新登記進出口廠商名單</h2><ol class="rows">{li}</ol><p class="no" hidden>這個條件沒有公司。</p></section>
 <section class="z5"><div class="dt"></div><div class="tr" data-t='{json.dumps(tr)}' data-m='{json.dumps([q["month"] for q in XD["months"]])}'><h2>近 {len(tr)} 個月</h2><div class="bs"></div></div></section>
-<footer class="z6"><a data-b="PV" href="factory-count.html">上一頁</a><span data-b="CP"></span><a data-b="NX" href="{nxt}">下一頁</a>{ft}</footer>{inf}<p class="toast" role="status"></p><script src="app.js?v={VER}"></script><script src="talk.js?v=4b403aa3" data-site="radar"></script>{VC}</body></html>'''
+<footer class="z6"><a data-b="PV" href="factory-count.html">上一頁</a><span data-b="CP"></span><a data-b="NX" href="{nxt}">下一頁</a>{ft}</footer>{inf}<p class="toast" role="status"></p><script src="app.js?v={VER}"></script><script src="talk.js?v=d039fc2d" data-site="radar"></script>{VC}</body></html>'''
 # 工廠登記頁。數字都來自現行法規，改法規時改這裡：認定標準第 3 條、工廠管理輔導法、收費標準
 REG_DAY = '2026-12-25'; LAW = 'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode='
 LIM = {'n': [150, 75], 's': [50, 2.25]}
@@ -262,7 +263,7 @@ def reg(x):
 <div class="ed" id="ed"><label>名稱<input data-e="n" maxlength="12"></label><label>長 m<input data-e="w" type="number" inputmode="decimal" step="any" min="0.2"></label><label>寬 m<input data-e="h" type="number" inputmode="decimal" step="any" min="0.2"></label><label>用電<input data-e="p" type="number" inputmode="decimal" step="any" min="0"></label><label>單位<select data-e="k"><option value="HP">馬力</option><option value="kW">kW</option></select></label><button type="button" data-x="r">轉向</button><button type="button" data-x="c">再一台</button><button type="button" data-x="d">拿掉</button></div></section>
 <section class="z5">{sec}<button type="button" class="ask" data-ask>機台怎麼擺？留話給我</button></section>
 <footer class="z6"><span data-b="SV"></span><span data-b="CP"></span>{ft}</footer>{inf}<dialog id="pic"><img alt="主要機器設備配置圖草圖"><div class="r"><a download="機器設備配置圖.png">下載圖片</a><button type="button" class="x" data-close>關閉</button></div></dialog><p class="toast" role="status"></p>
-<script id="r" type="application/json">{json.dumps({'lim': LIM, 'url': SITE + path})}</script><script src="reg.js?v={VREG}"></script><script src="talk.js?v=4b403aa3" data-site="radar"></script>{VC}</body></html>"""
+<script id="r" type="application/json">{json.dumps({'lim': LIM, 'url': SITE + path})}</script><script src="reg.js?v={VREG}"></script><script src="talk.js?v=d039fc2d" data-site="radar"></script>{VC}</body></html>"""
 # 特定工廠頁：期限與年費照特定工廠登記辦法（115-05-18 修正）、用地審查辦法（115-03-18 修正）；各縣市減免在 src/fee.json，改了要改 day
 VSP = hashlib.sha1(b''.join(open(f'src/{f}', 'rb').read() for f in ('spec.css', 'spec.js', 'fee.json'))).hexdigest()[:8] if SPEC else ''
 def spec(x, one=None):
@@ -321,7 +322,7 @@ def spec(x, one=None):
 <section class="z4"><div class="sfh" role="status"><span class="nm" id="sn">{nm(c0)}</span><span class="am"><span id="sv">{p0}</span><i id="su"{" hidden" if s0 == "cut" else ""}>元</i></span><p><b id="so">{o0}</b><span id="sm">{m0}</span></p></div><div class="sfm" role="group" aria-label="選縣市">{tiles}</div><p class="sfk"><span><i class="ok"></i>有減免</span><span><i class="say"></i>沒看到核定</span>{'<span><i class="half"></i>減半</span>' if any(v["st"] == "half" for v in C.values()) else ""}<span><i></i>先問</span></p></section>
 <section class="z5">{dets}<div class="sfn"><h2>有特登以後，不能做的事</h2><ul>{no}</ul></div><div class="sfb"><button type="button" class="hl" data-cal>加到行事曆</button><button type="button" data-cp>複製連結</button><button type="button" data-ask2>廠房要改、機台要排？留話給我</button></div></section>
 <footer class="z6">{ft}</footer>{inf}<dialog id="faq"><h2>常見問題</h2>{qa}<button type="button" class="x" data-close>知道了</button></dialog><p class="toast" role="status"></p>
-<script id="r" type="application/json">{data}</script><script src="spec.js?v={VSP}"></script><script src="talk.js?v=4b403aa3" data-site="radar"></script>{VC}</body></html>"""
+<script id="r" type="application/json">{data}</script><script src="spec.js?v={VSP}"></script><script src="talk.js?v=d039fc2d" data-site="radar"></script>{VC}</body></html>"""
 
 VCN = hashlib.sha1(b''.join(open(f'src/{f}', 'rb').read() for f in ('count.css', 'count.js'))).hexdigest()[:8]
 def count(x):
@@ -341,7 +342,7 @@ def count(x):
 <section class="z3"><div class="ds2"><label>縣市<select id="dc">{opt(J['f'], '全台')}</select></label><label>行業<select id="dp">{opt([q[1] for q in J['p']], '全部行業')}</select></label></div><p class="bnn" aria-live="polite"><b id="bn">{x["total"]:,}</b><span id="bl">家登記工廠</span></p><div class="tpb"><h2 id="th">最多的 5 個縣市</h2><ol id="tp"></ol></div><ul id="fa"></ul></section>
 <section class="z4" id="box"><div class="bar"><h2><span id="hn"></span><span id="hw"></span></h2><div class="md"><button type="button" data-m="n" class="on">家數</button><button type="button" data-m="q">特別多</button></div><span data-b="FS"></span></div><canvas id="hm" tabindex="0" role="img" aria-label="各縣市各行業的工廠家數"></canvas></section>
 <section class="z5"><div id="cd"><h2>免費下載</h2><div class="dl">{dl}</div><p class="crd">寫明出處就能用。<button type="button" data-cite>複製出處</button></p><div class="fre">{"".join(f"<p><b>{q}</b><br>{a}</p>" for q, a in faq)}</div></div><div class="cta"><button type="button" class="go" data-send><span id="ask">跟 Bin 要工廠名單</span><span>→</span></button><a id="pg" href="./">看上個月的新工廠</a></div></section>
-<footer class="z6"><a data-b="PV" href="{"special-factory" if SPEC else "factory-registration"}.html">上一頁</a><span data-b="CP"></span><a data-b="NX" href="{CTY[C[0]][2]}.html">下一頁</a>{foot(x)}</footer>{info(x)}<p class="toast" role="status"></p><script>window.DT={json.dumps(J, ensure_ascii=False, separators=(",", ":"))}</script><script src="count.js?v={VCN}"></script><script src="talk.js?v=4b403aa3" data-site="radar"></script>{VC}</body></html>'''
+<footer class="z6"><a data-b="PV" href="{"special-factory" if SPEC else "factory-registration"}.html">上一頁</a><span data-b="CP"></span><a data-b="NX" href="{CTY[C[0]][2]}.html">下一頁</a>{foot(x)}</footer>{info(x)}<p class="toast" role="status"></p><script>window.DT={json.dumps(J, ensure_ascii=False, separators=(",", ":"))}</script><script src="count.js?v={VCN}"></script><script src="talk.js?v=d039fc2d" data-site="radar"></script>{VC}</body></html>'''
 
 if __name__ == '__main__':
     main()
