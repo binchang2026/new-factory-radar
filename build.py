@@ -5,7 +5,7 @@ import csv, gzip, html, io, json, os, re, shutil, sys, time, zipfile
 from collections import Counter
 INDEX = 'https://www.ida.gov.tw/opendata/02/SDD6569.csv'
 SITE = 'https://binchang2026.github.io/new-factory-radar/'
-PAGES_DAY = '2027-01-01'      # 版面或文字最後一次改的日子；改了頁面就改這裡。網站地圖的更新日＝資料日期和這個日子取晚的，不會寫到未來
+PAGES_DAY = '2027-01-02'      # 版面或文字最後一次改的日子；改了頁面就改這裡。網站地圖的更新日＝資料日期和這個日子取晚的，不會寫到未來
 def lm(d): return max(d, min(PAGES_DAY, time.strftime('%Y-%m-%d', time.gmtime(time.time() + 28800))))
 OUT = '_site'
 E = lambda s: html.escape(str(s), quote=True)
@@ -72,6 +72,7 @@ def parse(t):
     return out, len(rows) - 1
 
 import hashlib
+HZ = '<script>document.querySelectorAll("[data-z]").forEach(e=>e.hidden=!0)</script>'      # 2027-01-02：收在按鈕後面的字不要在原稿寫 hidden，AI 助理會整段丟掉。原稿寫 data-z，這一行馬上把它收起來
 VER = hashlib.sha1(open('src/style.css', 'rb').read() + open('src/app.js', 'rb').read()).hexdigest()[:8]
 SPEC = all(os.path.exists(f'src/{f}') for f in ('spec.css', 'spec.js', 'fee.json')); SL = lambda t, k='': f'<a{k} href="special-factory.html">{t}</a>' if SPEC else ''   # 特定工廠頁：三個檔都放進 src 才會產生，連結也才會出現
 VREG = hashlib.sha1(open('src/reg.css', 'rb').read() + open('src/reg.js', 'rb').read()).hexdigest()[:8]
@@ -249,7 +250,7 @@ def reg(x):
          f'<h2>備好一樣，點一下</h2><ul class="cks">{ck}</ul><p class="src">黃色那項，這一頁就能畫。清單整理自<a href="https://orgws.kcg.gov.tw/001/KcgOrgUploadFiles/334/relfile/69495/136654/e9241cc6-7b3a-478f-b7ce-f9cb7e5c5cfe.pdf" rel="noopener" target="_blank">高雄市一覽表</a>，各縣市略有不同；環保、消防另看行業。</p>',
          f'<h2>送到廠址所在的縣市政府</h2><table><tr><th>哪一種</th><th>每件</th></tr><tr><td>工廠登記</td><td>5,000 元</td></tr><tr><td>變更登記</td><td>3,000 元</td></tr><tr><td>設立許可（少數行業，蓋之前先拿）</td><td>10,000 元</td></tr></table><p>核准登記之後才能開始生產。規模沒到也可以申請，有些客戶會看有沒有登記。</p><p class="src"><a href="https://www.cto.moea.gov.tw/upload/law_upload/%E7%94%B3%E8%AB%8B%E5%B7%A5%E5%BB%A0%E8%A8%AD%E7%AB%8B%E8%A8%B1%E5%8F%AF%E5%8F%8A%E7%99%BB%E8%A8%98%E4%BA%8B%E9%A0%85%E6%94%B6%E8%B2%BB%E6%A8%99%E6%BA%96.odt" rel="noopener">收費標準</a>、{a("J0030043", "工廠管理輔導法")}第 3、10、11 條</p>',
          f'<h2>這三件別忘記</h2><ul><li>面積、用電、產品變了，要辦變更登記。限期沒辦，罰 5,000 到 25,000 元。</li><li>搬廠或換行業，要重新申請。</li><li>停工超過一年，會當成歇業。</li></ul><p>登記好的工廠會列進政府名錄，<a href="./">{x["ym"]}新登記的 {len(x["new"])} 家在這裡</a>。</p><p class="src">{a("J0030043", "工廠管理輔導法")}第 16、20、32 條</p>']
-    sec = ''.join(f'<div class="sp0" id="s{i + 1}"{"" if i == 0 else " hidden"}>{h}</div>' for i, h in enumerate(s))
+    sec = ''.join(f'<div class="sp0" id="s{i + 1}"{"" if i == 0 else " data-z"}>{h}</div>' for i, h in enumerate(s)) + HZ
     inf = f"""<dialog id="info"><h2>怎麼算的</h2><dl>{"".join(f"<dt>{k}</dt><dd><b>{FAQ[i][0]}</b><br>{FAQ[i][1]}</dd>" for i, k in ((0, "要不要辦"), (2, "沒辦"), (3, "費用")))}<dt>面積</dt><dd>1 坪＝3.3058 平方公尺。只算做製造加工的廠房。</dd><dt>用電</dt><dd>1 馬力＝0.75 kW，照縣市政府申請書的換算。馬力和電熱加在一起算。機台的數字是範例，請照銘牌改。</dd><dt>走道</dt><dd>機器之間的通道至少 80 公分，主要人行道至少 1 公尺（{a("N0060009", "職業安全衛生設施規則")}第 31 條）。</dd><dt>不算工廠</dt><dd>只做分裝、包裝、檢測、滅菌、冷藏、冷凍、修理、安裝；同一門牌自製自賣麵包、麵條、豆腐、糖果。</dd><dt>也做了</dt><dd><a href="https://binchang2026.github.io/factory-abacus/layout.html">工廠佈置圖</a>：照製程順序排機台，算搬運距離。</dd><dt>查閱日</dt><dd>{REG_DAY}。最後以縣市政府認定為準。</dd><dt>也做了</dt><dd><a href="https://binchang2026.github.io/zh.html">全部免費工具</a></dd></dl><button type="button" class="x" data-close>知道了</button></dialog>"""
     # why、other、pw、pk 寫的是 reg.js 一打開的範例（50 坪、67 馬力）；改了範例這裡一起改
     ft = foot(x).replace('<a class="rg" href="factory-registration.html">要不要辦登記</a>', '').replace(f'資料：經濟部產業發展署，{x["fdate"]}', f'法規查閱日 {REG_DAY}').replace('資料說明', '怎麼算的')
@@ -272,7 +273,7 @@ def spec(x, one=None):
     nm = lambda c: CTY[c][1]; a = lambda code, t: f'<a href="{LAW}{code}" rel="noopener" target="_blank">{t}</a>'
     title = '特定工廠年費 115 年度要繳嗎？營運管理金、納管輔導金試算｜新工廠雷達'
     desc = f'填廠地大小，看特定工廠營運管理金、納管輔導金（雙金）一年多少錢，農地上的納管工廠也看這裡。{"、".join(ok)} 115 年度免收，{"、".join(say)}宣布或提報免繳，先問再繳。再看改善計畫、特定工廠登記要附的文件、用地計畫還剩幾天。查閱日 {day}。'
-    Q = [('特定工廠營運管理金，115 年度要繳嗎？', f'看縣市。{day} 查，{"、".join(ok)}公告免收；{"、".join(say)}宣布或提報免繳，核定了沒要先確認。其他縣市先打去問再繳；沒有減免，就在 2027 年 3 月 19 日前照原本的金額繳。'),
+    Q = [('特定工廠營運管理金，115 年度要繳嗎？', f'看縣市。{day} 查，{"、".join(ok)}公告免收；{"、".join(say)}宣布或提報免繳，核定了沒要先確認{"；" + "、".join(CTY[c][1] for c in C if C[c]["st"] == "half") + "減半" if any(v["st"] == "half" for v in C.values()) else ""}。其他縣市先打去問再繳；沒有減免，就在 2027 年 3 月 19 日前照原本的金額繳。'),
          ('營運管理金、納管輔導金一年多少錢？', '兩種算法一樣，看廠地面積：300 平方公尺（約 90.8 坪）以內 2 萬元，超過的每 100 平方公尺加 5,000 元，不足 100 也算 100，一年最多 10 萬元。'),
          ('已經繳了 115 年度的錢，可以退嗎？', '看縣市。新北市會轉抵 116 年度，要退錢的在 2027 年 3 月 19 日前申請。彰化縣會保留，抵下一年度。嘉義市自動抵 116 年度。台中市自動抵 116 年度，要退錢的在 2027 年 3 月 19 日前申請。其他縣市先打去問。'),
          ('特定工廠登記最晚什麼時候要拿到？', '2030 年 3 月 19 日。到那天還沒拿到，改善計畫的核定就失效。'),
@@ -309,9 +310,9 @@ def spec(x, one=None):
            ('2030-03-19：拿到特登', ['這天還沒拿到特定工廠登記，改善計畫的核定就失效。', '要附環保、消防、水源、廢水的證明。', '審查最長 6 個月，2029 年 9 月前送。'], f'{a("J0030152", "特定工廠登記辦法")}第 15 條'),
            ('2032-03-19：送用地計畫', ['非都市土地要變更編定的，用地計畫最晚這天送。', '核定後 2 年內要辦好工廠登記，最多再延 2 年。'], f'{a("J0030153", "用地變更審查辦法")}第 3、10 條'),
            ('2040-03-19：特登到期', ['特定工廠登記只到這天。', '在這之前，土地和建築物都要變合法，換成一般的工廠登記。'], f'{a("J0030152", "特定工廠登記辦法")}第 25 條')]
-    dets = '<div class="sfd" data-d="c">' + (f'<h2>{nm(one)}：{C[one]["t"]}</h2><ul><li>{C[one]["how"]}</li><li>{C[one]["paid"]}</li></ul>' if one in C else f'<h2>{nm(one)}：先問縣府</h2><ul><li class="tl"><span><a href="{E(TL[one]["u"])}" rel="noopener" target="_blank">{TL[one]["t"]}</a> <a href="tel:{TL[one]["n"].replace("-", "")}">{TL[one]["n"]}</a></span></li><li>問：115 年度的減免，核定了沒？我們還沒讀到公告。</li></ul>' if one else '') + '</div>' + ''.join(f'<div class="sfd" data-d="{i}" hidden><h2>{h}</h2><ul>{"".join(f"<li>{t}</li>" for t in u)}</ul><p class="src">{s}</p></div>' for i, (h, u, s) in enumerate(det))
+    dets = '<div class="sfd" data-d="c">' + (f'<h2>{nm(one)}：{C[one]["t"]}</h2><ul><li>{C[one]["how"]}</li><li>{C[one]["paid"]}</li></ul>' if one in C else f'<h2>{nm(one)}：先問縣府</h2><ul><li class="tl"><span><a href="{E(TL[one]["u"])}" rel="noopener" target="_blank">{TL[one]["t"]}</a> <a href="tel:{TL[one]["n"].replace("-", "")}">{TL[one]["n"]}</a></span></li><li>問：115 年度的減免，核定了沒？我們還沒讀到公告。</li></ul>' if one else '') + '</div>' + ''.join(f'<div class="sfd" data-d="{i}" data-z><h2>{h}</h2><ul>{"".join(f"<li>{t}</li>" for t in u)}</ul><p class="src">{s}</p></div>' for i, (h, u, s) in enumerate(det)) + HZ
     no = ''.join(f'<li>{t}</li>' for t in ('換公司或商號（事業主體）', '廠地、廠房加大', '改做不是低污染的產品', '把廠房給別人開工廠', '獨資換負責人、合夥換合夥人（繼承除外）'))
-    inf = f"""<dialog id="info"><h2>怎麼查的</h2><dl><dt>年費</dt><dd>納管中繳「納管輔導金」，有特登繳「營運管理金」，算法一樣。</dd><dt>減免</dt><dd>2026 年 5 月修法後，縣市可以自己提減免，經濟部核定就能做。這裡只放讀得到縣市政府或經濟部原文的，斜線的是還沒看到核定公告。</dd><dt>先問縣府</dt><dd>不代表沒有減免，是我們還沒讀到官方公告。打給縣市政府經發局或建設處最準。</dd><dt>期限</dt><dd>{a("J0030152", "特定工廠登記辦法")}、{a("J0030153", "用地變更審查辦法")}、{a("J0030043", "工廠管理輔導法")}第 28-5 到 28-13 條。</dd><dt>查閱日</dt><dd>{day}。這是整理，不是法律意見，最後以縣市政府認定為準。</dd><dt>也做了</dt><dd><a href="https://binchang2026.github.io/zh.html">全部免費工具</a></dd></dl><button type="button" class="x" data-close>知道了</button></dialog>"""
+    inf = f"""<dialog id="info"><h2>怎麼查的</h2><dl><dt>年費</dt><dd>納管中繳「納管輔導金」，有特登繳「營運管理金」，算法一樣。</dd><dt>減免</dt><dd>2026 年 5 月修法後，縣市可以自己提減免，經濟部核定就能做。{"斜線的是還沒看到核定公告；只有新聞報導的，會寫明是新聞。其他都讀過縣市政府或經濟部的原文。" if any("新聞報導" in v["how"] for v in C.values()) else "這裡只放讀得到縣市政府或經濟部原文的，斜線的是還沒看到核定公告。"}</dd><dt>先問縣府</dt><dd>不代表沒有減免，是我們還沒讀到官方公告。打給縣市政府經發局或建設處最準。</dd><dt>期限</dt><dd>{a("J0030152", "特定工廠登記辦法")}、{a("J0030153", "用地變更審查辦法")}、{a("J0030043", "工廠管理輔導法")}第 28-5 到 28-13 條。</dd><dt>查閱日</dt><dd>{day}。這是整理，不是法律意見，最後以縣市政府認定為準。</dd><dt>也做了</dt><dd><a href="https://binchang2026.github.io/zh.html">全部免費工具</a></dd></dl><button type="button" class="x" data-close>知道了</button></dialog>"""
     ft = f'<p class="ft">查閱日 {day}<button type="button" data-faq>常見問題</button><button type="button" data-info>怎麼查的</button><a class="rg" href="factory-registration.html">一般工廠登記</a><a href="https://opsprooflab.github.io/author.html" rel="author noopener">Bin Chang</a><button type="button" class="tk" data-talk>留話給我</button></p>'
     data = json.dumps({'url': SITE + 'special-factory.html', 'day': day, 'one': CTY[one][2] if one else '', 'ym': x['ym'], 'k': {CTY[c][2]: [sm[c], sp[c]] for c in CTY}, 'n': {v[2]: v[1] for v in CTY.values()}, 'c': {CTY[c][2]: v for c, v in C.items()}, 'tel': {CTY[c][2]: v for c, v in F.get('tel', {}).items() if c not in C}}, ensure_ascii=False).replace('</', '<\\/')
     qa = ''.join(f'<details name="fq"{" open" if i == 0 else ""}><summary>{q}</summary><p>{t}</p></details>' for i, (q, t) in enumerate(Q))
@@ -344,8 +345,29 @@ def count(x):
 <section class="z5"><div id="cd"><h2>免費下載</h2><div class="dl">{dl}</div><p class="crd">寫明出處就能用。<button type="button" data-cite>複製出處</button></p><div class="fre">{"".join(f"<p><b>{q}</b><br>{a}</p>" for q, a in faq)}</div></div><div class="cta"><button type="button" class="go" data-send><span id="ask">跟 Bin 要工廠名單</span><span>→</span></button><a id="pg" href="./">看上個月的新工廠</a></div></section>
 <footer class="z6"><a data-b="PV" href="{"special-factory" if SPEC else "factory-registration"}.html">上一頁</a><span data-b="CP"></span><a data-b="NX" href="{CTY[C[0]][2]}.html">下一頁</a>{foot(x)}</footer>{info(x)}<p class="toast" role="status"></p><script>window.DT={json.dumps(J, ensure_ascii=False, separators=(",", ":"))}</script><script src="count.js?v={VCN}"></script><script src="talk.js?v=d039fc2d" data-site="radar"></script>{VC}</body></html>'''
 
+# Bing 和 AI 助理讀網頁不看樣式：<b>Taiwan</b><b>€3.36</b> 會讀成 Taiwan€3.36。相鄰的標籤中間補一個空格；flex、grid 版面不會動（1/1 加）
+def unglue(s):
+    h = s.find('<body')
+    if h < 0: return s
+    I = '(?:span|b|i|small|a|button|em|strong|label|u|s|abbr|time|option|output)'; P = re.compile(rf'((?:</{I}>)+)(?=<{I}\b)'); SK = re.compile(r'(?s)<(script|style|noscript|svg|pre|textarea)\b.*?</\1>|<!--.*?-->'); b = s[h:]
+    T = lambda x: html.unescape(re.sub(r'<[^>]*>', '', SK.sub('', x)))
+    def seg(p, q): return P.sub(lambda m: m[0] if re.match(r'<[^>]*>[元家件分秒人天個台張坪年月日站次倍]{1,2}<', b[p + m.end():p + m.end() + 300]) else m[0] + ' ' if re.search(r'[0-9A-Za-z%）)\u3400-\u9fff.?？!]$', T(b[max(0, p + m.start() - 400):p + m.start()])) and re.match(r'[0-9A-Za-z€$×（(\u3400-\u9fff–]', T(b[p + m.end():p + m.end() + 900])) else m[0], b[p:q])
+    o = []; p = 0
+    for k in SK.finditer(b): o += [seg(p, k.start()), k[0]]; p = k.end()
+    return s[:h] + (''.join(o) + seg(p, len(b))).replace('</text><text', '</text> <text')      # 圖裡的字也一樣，畫面不變
+def unglue_all():
+    n = 0
+    for d, _, fs in os.walk(OUT):
+        for f in fs:
+            if f.endswith('.html') and f not in ('factory-count.html', 'factory-registration.html'):      # 這兩頁雲端缺樣式，沒試過，先不動
+                p = os.path.join(d, f); a = open(p, encoding='utf-8').read(); t = unglue(a)
+                if t != a: open(p, 'w', encoding='utf-8').write(t); n += 1
+    print('字黏在一起的頁補空格', n)
+
 if __name__ == '__main__':
     main()
+    try: unglue_all()      # 壞掉不影響網站上線
+    except Exception as e: print('補空格沒做', repr(e)[:200])
     try: import readme; print('README', readme.make(OUT, 'radar'))      # 說明檔第一屏的數字跟著資料換；壞掉不影響上線
     except Exception as e: print('README left alone:', repr(e)[:200])
     try: import pagesfeed; print('pages.xml', pagesfeed.make(OUT, SITE, '新工廠雷達：全部頁面'))
